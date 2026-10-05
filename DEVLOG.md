@@ -6488,3 +6488,46 @@ remain separate gates.
   remain unchanged. Artifacts: `benchmark_runs/view-retrieval-20260922/`.
 - This prevents future accumulation. It does not delete historical/manual copies
   from existing stores or repair the earlier mis-cited claim. Live data unchanged.
+
+## 2026-10-05 — Bounded Gemma / Clef decision comparison
+
+- Add an opt-in harness under `benchmarks/experiments/decision_comparison.py`.
+  Reuse/adapt existing source-selection, identity and change fixtures into 20
+  small cases. Compare identical typed questions on configured Gemma and Clef
+  Flash; run the current production selector as a separate retrieval control.
+  No product inference path or prompt is changed.
+- Preserve exact requests, raw responses, probabilities, settings, model digests,
+  code/input hashes, residency and per-call timing. One attempt per case/arm;
+  explicit request/time budgets, lossless archived-input replay and incremental
+  completion/error reporting. No semantic judge, repair loop or model fallback.
+- The user upgraded host Ollama from 0.32.15 to 0.35.1 and installed Clef Flash.
+  Gemma remains `gemma4:12b` Q4_K_M (`4eb23ef187e2…`); Clef is Q8_0
+  (`9f4115499b98…`). The RTX 5080 has 16 GB VRAM. No app service was operated.
+- Complete 59/59 native requests: 46 main-panel calls, 10 repeats with identical
+  questions, and three archived LoCoMo selection calls. All first attempts valid;
+  zero transport/schema failures, retries or cancellations; 416.1 client seconds.
+  A permission-review timeout occurred before the repeat launch; its authorized
+  retry succeeded and did not duplicate inference.
+- Main panel: shared-question Gemma / Clef scores are 6/6 versus 4/6 retrieval,
+  7/8 versus 7/8 identity, and 6/6 each for change classification. Current production
+  selection passes the six small retrieval cases. Clef's three clear regressions
+  repeat: both duplicate location alternatives excluded, source-only date missed,
+  and an explicit speaker binding lost across a topic change. The sole scored
+  Clef win (`unresolved` versus `new` for an unnamed person) is an ambiguous label,
+  not evidence of a useful product improvement. Keep the original labels/results.
+- Replay all 34 candidates and five sources from the actual sample-7 pets request.
+  All three arms omit M001, whose cited source explicitly says John wants but does
+  not yet have a pet. Its retained interpretation wrongly concerns an app. Current
+  selection nevertheless reports John's status as covered. This reproduces a
+  source-handoff failure; a Clef substitution does not fix it. No fresh encoding
+  or downstream QA is claimed.
+- Four matched warm requests: median 0.54 s Gemma, 0.18 s Clef. Observed resident
+  footprints of 7.9/11.9 GiB cannot coexist on this GPU, causing 9–11 s switches
+  in the paired run. The per-record contract also increases the recorded Gemma
+  input from 10,068 to 14,804 tokens. Keep Gemma in production; avoid adding a
+  classification stage or tuning prompts to this panel.
+- Results and reproducible commands are in
+  [the experiment guide](benchmarks/experiments/README.md#gemma--clef-memory-decisions).
+  Artifacts use the `decision-comparison-20261005-{first,repeat,recorded}` run roots.
+- Validation: 27 focused harness/retrieval tests pass; Ruff, whitespace checks and
+  the final dry run pass. No production code, prompts or model configuration changed.

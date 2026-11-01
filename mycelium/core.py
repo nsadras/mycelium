@@ -19,6 +19,8 @@ from mycelium.operations import (
     IngestionResult,
     RememberRequest,
     RememberResult,
+    MemoryPin,
+    PinRequest,
 )
 from mycelium.pipeline import MemoryPipeline
 from mycelium.retrieval import MemoryRetriever
@@ -212,12 +214,22 @@ class Mycelium:
     async def remember(self, request: RememberRequest) -> RememberResult:
         return await self.pipeline.remember(request)
 
+    async def pin(self, request: PinRequest) -> MemoryPin:
+        return await self.pipeline.pin(request)
+
+    async def unpin(self, pin_id: str) -> None:
+        await self.pipeline.unpin(pin_id)
+
+    def list_pins(self) -> list[MemoryPin]:
+        from mycelium.pins import MemoryPins
+        return MemoryPins(self.artifacts).list()
+
     @asynccontextmanager
     async def session(self, query: str, session_id: Optional[str] = None):
         session_id = session_id or str(uuid.uuid4())
 
         sess = Session(mycelium=self, session_id=session_id, query=query)
-        retrieval = await self.retrieve_context(RetrievalRequest(query=query))
+        retrieval = await self.retrieve_context(RetrievalRequest(query=query, session_id=session_id))
         sess.page_references = retrieval.page_references
         sess.memory_evidence = retrieval.evidence
 

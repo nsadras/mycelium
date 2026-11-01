@@ -7,6 +7,7 @@ import sys
 import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from urllib.parse import quote
 
 
 def _parser():
@@ -24,6 +25,16 @@ def _parser():
             command.add_argument("query", **({"nargs": "?", "default": ""} if name == "prime" else {}))
         command.add_argument("--budget", type=int, default=6000, help="Maximum rendered evidence tokens (256–32768)")
         command.add_argument("--json", action="store_true", help="Print structured evidence and status")
+        if name == "prime":
+            command.add_argument("--session", help="Include this session's pins alongside global pins")
+    for name, help_text in (("pin", "Always include a memory in context"),
+                            ("unpin", "Remove a pin"), ("pins", "List pinned memories")):
+        command = commands.add_parser(name, help=help_text)
+        command.add_argument("--json", action="store_true")
+        if name != "pins":
+            command.add_argument("identifier", help="Claim ID" if name == "pin" else "Pin ID")
+        if name == "pin":
+            command.add_argument("--session", help="Pin only for this session (default: all chats)")
     remember = commands.add_parser("remember", help="Save an explicitly authored statement")
     remember.add_argument("text", help="Statement, or - to read standard input")
     remember.add_argument("--key", help="Stable idempotency key for safe retries")
@@ -38,12 +49,22 @@ def _parser():
 def main(argv=None):
     args = _parser().parse_args(argv)
     key = None
+    method = "POST"
     if args.command == "remember":
         key = args.key or str(uuid.uuid4())
         payload = {"text": sys.stdin.read() if args.text == "-" else args.text,
                    "idempotency_key": key, "subject_entity_id": args.subject,
                    "session_id": args.session, "author": args.author, "role": args.role}
         endpoint = "remember"
+    elif args.command in {"pin", "unpin", "pins"}:
+        endpoint = "pins"
+        payload = {}
+        if args.command == "pin":
+            payload = {"claim_id": args.identifier, "session_id": args.session}
+        else:
+            method = "GET" if args.command == "pins" else "DELETE"
+            if args.command == "unpin":
+                endpoint += "/" + quote(args.identifier, safe="")
     else:
         payload = {"budget_tokens": args.budget}
         if args.command == "sources":
@@ -52,8 +73,11 @@ def main(argv=None):
         else:
             payload["query"] = args.query
             endpoint = "context" if args.command == "prime" else "search"
+            if args.command == "prime":
+                payload["session_id"] = args.session
     url = args.api_url.rstrip("/") + "/api/memory/" + endpoint
-    request = Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
+    request = Request(url, data=json.dumps(payload).encode() if method == "POST" else None,
+                      method=method, headers={"Content-Type": "application/json"})
     try:
         with urlopen(request, timeout=120) as response:
             result = json.load(response)
@@ -71,6 +95,14 @@ def main(argv=None):
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif args.command == "remember":
         print(f"Saved {result['claim_id']} (source {result['source_id']})")
+    elif args.command == "pin":
+        print(f"Pinned {result['claim_id']}: {result['pin_id']} ({result['session_id'] or 'all chats'})")
+    elif args.command == "unpin":
+        print(f"Removed {result['pin_id']}")
+    elif args.command == "pins":
+        for pin in result:
+            text = " / ".join(claim["text"] for claim in pin["current_claims"]) or "No active replacement"
+            print(f"{pin['pin_id']} ({pin['session_id'] or 'all chats'}): {text}")
     else:
         print(result["rendered_context"])
     return 0

@@ -125,6 +125,13 @@ for memory search. You can select an existing subject; Build Memory organizes
 the saved statement into wiki views later. Saving does not assert that the
 statement is objectively true or replace conflicting memories.
 
+To keep a statement in context, open it under **Memory → Claims** and choose
+**Pin memory** for **All chats** or an existing session. **Pinned memories** lists
+the pins and lets you remove them. Each scope allows eight pins. Pins follow
+approved corrections and stop including withdrawn memories; pending reviews
+remain visible. If the required statements cannot fit, Mycelium asks for a larger
+budget or fewer pins instead of silently dropping them.
+
 Use the application's review and editing controls to change memory. The Markdown
 wiki is also readable outside the app, but its files are generated views and
 external edits are not imported. Corrections involving relative dates show the
@@ -219,16 +226,24 @@ With the app running, use its HTTP-backed CLI to share the same memory store:
 
 ```bash
 uv run mycelium remember "I prefer written updates before meetings." --key update-preference
+uv run mycelium pin CLAIM_ID
 uv run mycelium prime "Prepare for my project meeting" --budget 6000
+uv run mycelium pin ANOTHER_CLAIM_ID --session planning
+uv run mycelium prime --session planning
+uv run mycelium pins
+uv run mycelium unpin PIN_ID
 uv run mycelium search "project decisions" --json
 uv run mycelium sources CLAIM_ID
 ```
 
 `python -m mycelium` exposes the same commands. `prime` prints bounded cited
 evidence, pending Build status and review counts; it adds no summary generation.
-Without a query, it returns startup context without semantic search. Add `--json`
+Without a query, it returns startup status and applicable pins without semantic
+search. `--session` includes that session's pins alongside global pins. Add `--json`
 for structured results. In the UI, **Memory → Agent context** previews and copies
-the same output. Context is evidence, not authorization for an agent to act.
+the same output, with a session selector. Context is evidence, not authorization
+for an agent to act. Pin scope controls guaranteed inclusion; it does not hide
+other memories from ordinary search.
 
 The client connects to `http://127.0.0.1:8000`; set `MYCELIUM_API_URL` or put
 `--api-url URL` before the command to select another running backend. It never

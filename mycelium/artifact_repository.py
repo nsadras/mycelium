@@ -38,6 +38,7 @@ from mycelium.artifact_models import (
 
 
 KINDS = [
+    "memory-pins",
     "sources",
     "episodes",
     "claims",

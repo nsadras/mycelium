@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Loader2 } from 'lucide-react';
-import api from '../lib/api';
+import api, { type Session } from '../lib/api';
 
-export default function AgentContextPanel({ onClose }: { onClose: () => void }) {
+export default function AgentContextPanel({ onClose, sessions = [] }: { onClose: () => void; sessions?: Session[] }) {
   const [query, setQuery] = useState('');
   const [budget, setBudget] = useState(6000);
+  const [session, setSession] = useState('');
   const [context, setContext] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -20,7 +21,7 @@ export default function AgentContextPanel({ onClose }: { onClose: () => void }) 
     setBusy(true); setError(''); setContext(''); setCopyStatus('');
     try {
       const response = await api.post<{ rendered_context: string }>('/memory/context',
-        { query, budget_tokens: budget }, { signal: controller.signal });
+        { query, budget_tokens: budget, session_id: session || null }, { signal: controller.signal });
       if (!controller.signal.aborted) setContext(response.data.rendered_context);
     } catch (caught) {
       if (controller.signal.aborted) return;
@@ -43,6 +44,12 @@ export default function AgentContextPanel({ onClose }: { onClose: () => void }) 
         onChange={event => { setQuery(event.target.value); setContext(''); }}
         className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
       <div className="flex flex-wrap items-center gap-3">
+        <label htmlFor="context-session" className="text-xs font-semibold">Pins for</label>
+        <select id="context-session" value={session} disabled={busy} onChange={event => { setSession(event.target.value); setContext(''); }}
+          className="max-w-full rounded-lg border border-slate-200 bg-white p-2 text-xs">
+          <option value="">All chats</option>
+          {sessions.map(item => <option key={item.id} value={item.id}>{item.query} + all chats</option>)}
+        </select>
         <label htmlFor="context-budget" className="text-xs font-semibold">Context budget</label>
         <input id="context-budget" type="number" min={256} max={32768} required value={budget} disabled={busy}
           onChange={event => { setBudget(Number(event.target.value)); setContext(''); }}

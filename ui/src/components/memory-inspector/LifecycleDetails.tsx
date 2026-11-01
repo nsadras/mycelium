@@ -11,13 +11,16 @@ import type {
   IdentityReviewEdits,
   MemoryClaimArtifact,
   OrganizationProposalArtifact,
+  Session,
 } from '../../lib/api';
 import IdentityReviewForm from './IdentityReviewForm';
 import { Badge, EmptyState, JsonBlock } from './presentation';
 import { formatDate, percentage } from './utils';
+import MemoryPinsPanel from '../MemoryPinsPanel';
 
 interface ClaimDetailProps {
   claim: MemoryClaimArtifact;
+  sessions: Session[];
   claimTypes: string[];
   selectSource: (id: string) => void;
   selectFact: (id: string) => void;
@@ -27,7 +30,7 @@ interface ClaimDetailProps {
   correctClaim: (text: string, reason: string, fields: { claim_type?: string; predicate?: string | null; temporal_status?: string }) => Promise<void>;
 }
 
-export function ClaimDetail({ claim, selectSource, selectFact, selectIdentity, selectReconciliation, correcting, correctClaim }: ClaimDetailProps) {
+export function ClaimDetail({ claim, sessions, selectSource, selectFact, selectIdentity, selectReconciliation, correcting, correctClaim }: ClaimDetailProps) {
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-5 md:p-8">
       <div>
@@ -40,6 +43,7 @@ export function ClaimDetail({ claim, selectSource, selectFact, selectIdentity, s
         <h2 className="mt-4 text-xl font-bold leading-relaxed">{claim.text}</h2>
         <div className="mt-2 break-all font-mono text-xs text-slate-400">{claim.claim_id}</div>
       </div>
+      <MemoryPinsPanel key={`${claim.claim_id}:${claim.status}`} claimId={claim.claim_id} canPin={claim.status === 'active'} sessions={sessions} />
       <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-3">
         <div className="rounded-lg bg-slate-50 p-3"><div className="text-xs text-slate-500">Confidence</div><strong>{percentage(claim.confidence)}</strong></div>
         <div className="rounded-lg bg-slate-50 p-3"><div className="text-xs text-slate-500">Temporal</div><strong>{claim.temporal_status}</strong></div>

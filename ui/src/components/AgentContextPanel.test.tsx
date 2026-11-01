@@ -8,12 +8,13 @@ afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
 it('previews bounded context and clears it when the task changes', async () => {
   vi.mocked(api.post).mockResolvedValue({ data: { rendered_context: 'Source-linked context' } });
-  render(<AgentContextPanel onClose={vi.fn()} />);
+  render(<AgentContextPanel onClose={vi.fn()} sessions={[{ id: 'session-1', query: 'Planning' }]} />);
   fireEvent.change(screen.getByLabelText('Task or question (optional)'), { target: { value: 'Continue planning' } });
   fireEvent.change(screen.getByLabelText('Context budget'), { target: { value: '2000' } });
+  fireEvent.change(screen.getByLabelText('Pins for'), { target: { value: 'session-1' } });
   fireEvent.click(screen.getByRole('button', { name: 'Preview context' }));
   await screen.findByLabelText('Prepared memory context');
-  expect(api.post).toHaveBeenCalledWith('/memory/context', { query: 'Continue planning', budget_tokens: 2000 }, expect.anything());
+  expect(api.post).toHaveBeenCalledWith('/memory/context', { query: 'Continue planning', budget_tokens: 2000, session_id: 'session-1' }, expect.anything());
   expect((screen.getByLabelText('Prepared memory context') as HTMLTextAreaElement).value).toBe('Source-linked context');
   fireEvent.change(screen.getByLabelText('Task or question (optional)'), { target: { value: 'A different task' } });
   expect(screen.queryByLabelText('Prepared memory context')).toBeNull();

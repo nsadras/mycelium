@@ -63,6 +63,15 @@ export interface MemoryEvidenceRecord {
   subjects?: Array<{ entity_id: string; name: string; role: string; aliases: string[] }>;
   claim_ids: string[];
   state?: string | null;
+  pin_ids?: string[];
+}
+
+export interface MemoryPin {
+  pin_id: string;
+  claim_id: string;
+  session_id: string | null;
+  created_at: string;
+  current_claims: Array<{ claim_id: string; text: string }>;
 }
 
 export interface MemoryEvidenceSource {

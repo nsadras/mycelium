@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import Callable
 
 from mycelium.operations import MemoryEvidence, EvidenceSource
+from mycelium.budget import ContextBudgetError
 
 
 def fit_memory_evidence(
@@ -13,12 +14,16 @@ def fit_memory_evidence(
     if fits(evidence):
         return evidence
     # Reserve the omission notice so adding it cannot overflow the budget.
-    selected = MemoryEvidence(
-        more_available=True, build_incomplete=evidence.build_incomplete
-    )
+    required = tuple(record for record in evidence.records if record.pin_ids)
+    selected = MemoryEvidence(records=required, more_available=True,
+                              build_incomplete=evidence.build_incomplete)
     if not fits(selected):
+        if required:
+            raise ContextBudgetError("Pinned memories exceed the context budget; increase the budget or unpin some memories")
         raise ValueError("Evidence budget is smaller than the empty evidence envelope")
     for record in evidence.records:
+        if record.pin_ids:
+            continue
         trial = replace(selected, records=(*selected.records, record))
         if fits(trial):
             selected = trial

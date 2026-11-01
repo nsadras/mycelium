@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
-from mycelium.budget import count_tokens
+from mycelium.budget import ContextBudgetError, count_tokens
 from mycelium.memory_workspace import MemoryWorkspaceAccumulator, merge_memory_evidence
 from mycelium.memory_tool_contracts import MemorySearchArguments, MemorySourcesArguments
 from mycelium.ollama import ToolExecutionResult
@@ -132,6 +132,8 @@ class MemoryToolset:
             )
         except (TypeError, ValueError, RetrievalError) as exc:
             # Never send a stale evidence snapshot after its canonical refresh fails.
+            if isinstance(exc, ContextBudgetError) or any(r.pin_ids for r in self.workspace.evidence.records):
+                raise
             self.workspace.evidence = MemoryEvidence()
             error = f"{error}; workspace refresh failed: {exc}" if error else str(exc)
         if error is not None:

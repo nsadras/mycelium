@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from mycelium.operations import RetrievalError
+from mycelium.budget import ContextBudgetError
 
 from server.api import sessions, memory, engram
 from server.upload_limits import AudioUploadLimitMiddleware
@@ -31,6 +32,11 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Mycelium API", lifespan=lifespan)
+
+
+@app.exception_handler(ContextBudgetError)
+async def context_budget_error(request, exc):
+    return JSONResponse({"detail": str(exc)}, status_code=422)
 
 
 @app.exception_handler(RetrievalError)

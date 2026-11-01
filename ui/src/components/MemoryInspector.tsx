@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api from '../lib/api';
+import api, { type Session } from '../lib/api';
 import {
   AlertTriangle,
   ClipboardCheck,
@@ -12,6 +12,7 @@ import {
   Layers3,
   Network,
   Plus,
+  Pin,
   Rows3,
   Loader2,
   RefreshCw,
@@ -29,6 +30,7 @@ import { useMemoryInspector } from './memory-inspector/useMemoryInspector';
 import { formatDate, humanize, percentage } from './memory-inspector/utils';
 import RememberMemoryForm from './RememberMemoryForm';
 import AgentContextPanel from './AgentContextPanel';
+import MemoryPinsPanel from './MemoryPinsPanel';
 
 const tabs: { id: InspectorTab; label: string; icon: typeof Database }[] = [
   { id: 'overview', label: 'Overview', icon: Database },
@@ -46,9 +48,10 @@ const tabs: { id: InspectorTab; label: string; icon: typeof Database }[] = [
   { id: 'files', label: 'Stored files', icon: FileArchive },
 ];
 
-export default function MemoryInspector({ refreshKey = 0, target = null }: { refreshKey?: number; target?: InspectorTarget | null }) {
+export default function MemoryInspector({ refreshKey = 0, target = null, sessions = [] }: { refreshKey?: number; target?: InspectorTarget | null; sessions?: Session[] }) {
   const [rememberOpen, setRememberOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
+  const [pinsOpen, setPinsOpen] = useState(false);
   const [publication, setPublication] = useState<{sequence: number; path: string; error: string | null}[]>([]);
   const [publicationError, setPublicationError] = useState('');
   const refreshPublication = () => api.get('/memory/build/status').then(response => {
@@ -159,13 +162,17 @@ export default function MemoryInspector({ refreshKey = 0, target = null }: { ref
             <h1 className="flex items-center gap-2 text-xl font-bold"><Database className="text-indigo-600" size={21} /> Memory Inspector</h1>
             <p className="mt-1 text-xs text-slate-500">Trace source evidence through episodes, canonical claims, synthesized facts, entity pages, and review decisions.</p>
             <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => { setRememberOpen(value => !value); setContextOpen(false); }} aria-expanded={rememberOpen}
+            <button type="button" onClick={() => { setRememberOpen(value => !value); setContextOpen(false); setPinsOpen(false); }} aria-expanded={rememberOpen}
               className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">
               <Plus size={14} /> Remember this
             </button>
-            <button type="button" onClick={() => { setContextOpen(value => !value); setRememberOpen(false); }} aria-expanded={contextOpen}
+            <button type="button" onClick={() => { setContextOpen(value => !value); setRememberOpen(false); setPinsOpen(false); }} aria-expanded={contextOpen}
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">
               <Terminal size={14} /> Agent context
+            </button>
+            <button type="button" onClick={() => { setPinsOpen(value => !value); setRememberOpen(false); setContextOpen(false); }} aria-expanded={pinsOpen}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">
+              <Pin size={14} /> Pinned memories
             </button>
             </div>
           </div>
@@ -202,7 +209,10 @@ export default function MemoryInspector({ refreshKey = 0, target = null }: { ref
         }} />
       </div>}
       {contextOpen && <div className="max-h-[70vh] shrink-0 overflow-y-auto border-b border-slate-200 p-4 md:px-6">
-        <AgentContextPanel onClose={() => setContextOpen(false)} />
+        <AgentContextPanel sessions={sessions} onClose={() => setContextOpen(false)} />
+      </div>}
+      {pinsOpen && <div className="max-h-[60vh] shrink-0 overflow-y-auto border-b border-slate-200 p-4 md:px-6">
+        <MemoryPinsPanel sessions={sessions} onSelectClaim={id => { selectClaim(id); setPinsOpen(false); }} />
       </div>}
 
       {error && <div className="flex shrink-0 items-center justify-between gap-3 border-b border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"><span className="flex items-center gap-2"><AlertTriangle size={16} /> {error}</span><button type="button" onClick={() => setReloadKey((current) => current + 1)} className="rounded-md border border-rose-200 bg-white px-3 py-1 text-xs font-semibold">Retry</button></div>}
@@ -325,7 +335,7 @@ export default function MemoryInspector({ refreshKey = 0, target = null }: { ref
               </div>
             ) : <EmptyState>Select an episode.</EmptyState>)}
 
-            {activeTab === 'claims' && (selectedClaim ? <ClaimDetail claim={selectedClaim} claimTypes={ontology?.claim_types ?? []} selectSource={selectSource} selectFact={selectFact} selectIdentity={selectIdentity} selectReconciliation={selectReconciliation} correcting={lifecycleApplying === 'correct'} correctClaim={correctClaim} /> : <EmptyState>Select a claim.</EmptyState>)}
+            {activeTab === 'claims' && (selectedClaim ? <ClaimDetail claim={selectedClaim} sessions={sessions} claimTypes={ontology?.claim_types ?? []} selectSource={selectSource} selectFact={selectFact} selectIdentity={selectIdentity} selectReconciliation={selectReconciliation} correcting={lifecycleApplying === 'correct'} correctClaim={correctClaim} /> : <EmptyState>Select a claim.</EmptyState>)}
 
             {activeTab === 'facts' && (selectedFact ? <FactDetail fact={selectedFact} selectClaim={selectClaim} selectEntity={selectEntity} /> : <EmptyState>Select a consolidated fact.</EmptyState>)}
 

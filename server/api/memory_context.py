@@ -17,6 +17,7 @@ router = APIRouter()
 class ContextRequest(BaseModel):
     query: str = Field(default="", max_length=16000)
     budget_tokens: int = Field(default=6000, ge=256, le=32768)
+    session_id: str | None = Field(default=None, min_length=1, max_length=256)
 
 
 class SearchRequest(ContextRequest):
@@ -55,6 +56,7 @@ async def context(req: ContextRequest):
     try:
         result = await mem.retrieve_context(RetrievalRequest(
             query=req.query, budget_tokens=req.budget_tokens - count_tokens(preamble),
+            session_id=req.session_id,
         ))
         # Retrieval may await a model while a correction or a Build finishes.
         build, reviews, preamble = _status(mem)
@@ -88,7 +90,7 @@ async def sources(req: SourcesRequest):
         # Unknown IDs are an input error, distinct from a source with no active support.
         for claim_id in req.claim_ids:
             mem.artifacts.get_claim(claim_id)
-        evidence = mem.retriever.context_builder.source_evidence(
+        evidence = mem.retriever.source_evidence(
             req.claim_ids, budget_tokens=req.budget_tokens,
         )
         return {"evidence": asdict(evidence), "rendered_context": render_memory_evidence(evidence)}

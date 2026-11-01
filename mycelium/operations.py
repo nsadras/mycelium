@@ -52,9 +52,24 @@ class RememberResult:
 
 
 @dataclass(frozen=True)
+class PinRequest:
+    claim_id: str
+    session_id: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryPin:
+    pin_id: str
+    claim_id: str
+    session_id: str | None
+    created_at: str
+
+
+@dataclass(frozen=True)
 class RetrievalRequest:
     query: str
     budget_tokens: int | None = None
+    session_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -120,6 +135,7 @@ class EvidenceRecord:
     revisions: tuple[dict[str, str], ...] = ()
     revision: int = 0
     subjects: tuple[EvidenceSubject, ...] = ()
+    pin_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

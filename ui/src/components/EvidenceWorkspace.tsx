@@ -77,6 +77,7 @@ export default function EvidenceWorkspace({ workspace }: { workspace: NonNullabl
                       {records.map(record => (
                         <div key={record.record_id}>
                           <div className="text-slate-700">{record.statement}</div>
+                          {Boolean(record.pin_ids?.length) && <div className="text-[10px] font-semibold text-indigo-700">Pinned for this context</div>}
                           {record.subjects?.map(subject => (
                             <div key={`${subject.entity_id}:${subject.role}`} className="text-[10px] text-slate-500">
                               {subject.name} · {subject.role}{subject.aliases.length > 0 && ` · also known as ${subject.aliases.join(', ')}`}

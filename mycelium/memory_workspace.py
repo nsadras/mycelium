@@ -141,6 +141,7 @@ def merge_memory_evidence(
             records[record.record_id] = replace(
                 prior,
                 claim_ids=tuple(dict.fromkeys((*prior.claim_ids, *record.claim_ids))),
+                pin_ids=tuple(dict.fromkeys((*prior.pin_ids, *record.pin_ids))),
                 canonical_claims=tuple(
                     {
                         c.claim_id: c

@@ -108,6 +108,7 @@ contracts:
 ```text
 SourceInput          -> ingest_source()    -> IngestionResult
 RememberRequest      -> remember()         -> RememberResult
+PinRequest           -> pin()              -> MemoryPin
 RetrievalRequest     -> retrieve_context() -> RetrievalResult
 ConsolidationRequest -> consolidate()      -> ConsolidationResult
 ```
@@ -184,15 +185,42 @@ for real wiki pages associated with admitted evidence. Chat's `loaded_pages` met
 after prompt fitting, not page bodies supplied to the model. Unowned claims do not require a page to be admitted.
 Budgets too small even for the empty evidence envelope raise an explicit error.
 
+Explicit pins are canonical claim references, stored as `memory-pins` records in
+the existing database. Global pins apply to every retrieval; session pins apply
+when `RetrievalRequest.session_id` matches. Each scope holds at most eight pins;
+there is no inferred project or topic scope. Both web chat and the library session
+wrapper pass their session ID. Pin scope affects mandatory context, not search
+visibility or access control.
+
+Applicable active claims bypass similarity and model admission. They do not consume
+the five optional retrieval slots. Every fitting step, including the final chat
+prompt and tool workspace, reserves complete pinned interpretations before optional
+evidence. Required records that cannot fit raise `ContextBudgetError`; source
+excerpts still fit as whole segments under the normal budget. Pin IDs on evidence
+records allow workspace refresh to re-read the selected references. Removed pins
+lose mandatory status; new pins enter on the next retrieval. A failed refresh must
+not silently clear a workspace containing required context.
+
+Pins resolve approved `superseded_by` links to active replacements. Pending
+reconciliation proposals do not move them, and reviews/uncertainty remain in the
+rendered evidence. Retraction without an active replacement stops inclusion; the
+inactive pin remains inspectable and removable. Pins hold no copied statement text
+and never increase evidential authority. Changes participate in snapshot validation
+and evidence revisions, so a concurrent edit cannot leave stale mandatory context.
+The Memory inspector exposes pin/unpin on each claim and a global management panel.
+
 ### 2. Assistant tools
 
-External agents use `mycelium prime`, `search`, `sources`, and `remember`, or the
-same `/api/memory/context`, `/search`, `/sources/read`, and `/remember` HTTP routes.
+External agents use `mycelium prime`, `search`, `sources`, `remember`, `pin`, `unpin`,
+and `pins`, or the same `/api/memory/context`, `/search`, `/sources/read`, `/remember`,
+and `/pins` HTTP routes. Pin listing uses GET, creation uses POST, and removal uses
+DELETE `/api/memory/pins/{pin_id}`. `prime --session ID` and the preview's session
+selector include that session's pins in addition to global pins.
 The CLI is an HTTP client over the app's writer process; it does not start a server
 or contend for the store lock. Context export reuses retrieval and the evidence
 renderer, fitting the complete output including startup instructions and current
 Build/review status to its token budget. A blank query does not invoke embedding
-or semantic selection. Follow-up search reuses the existing ungated search path;
+or semantic selection and still includes applicable pins. Follow-up search reuses the existing ungated search path;
 source inspection requires explicit claim IDs and returns canonical interpretation
 alongside cited source text. The Memory inspector previews/copies the same context.
 No new model stage, synchronization backend, or autonomous capture hook is added.
@@ -343,7 +371,9 @@ on exit. Consolidation remains an explicit operation.
 | Operation | Input | Output |
 | --- | --- | --- |
 | `ingest_source` | `SourceInput` with a transcript, source kind, participants, segments, and idempotency key | `IngestionResult` with `captured` (or `empty`) status and durable source/log/episode/operation IDs; capture does not extract claims |
-| `retrieve_context` | `RetrievalRequest` with a query and context budget | `RetrievalResult` with real wiki page references (`page_references`), typed evidence records and sources, authoritative Markdown/pseudo-XML rendering, and a retrieval trace |
+| `remember` | `RememberRequest` with exact text, author/role, optional subject and retry key | `RememberResult` with claim, source and episode IDs; immediately eligible for retrieval |
+| `pin`, `unpin`, `list_pins` | `PinRequest` with claim ID and optional session ID; pin ID for removal | `MemoryPin` references, with current replacements resolved during retrieval |
+| `retrieve_context` | `RetrievalRequest` with a query, context budget and optional session ID | `RetrievalResult` with real wiki page references (`page_references`), typed evidence records and sources, authoritative Markdown/pseudo-XML rendering, and a retrieval trace |
 | `consolidate` | `ConsolidationRequest` with dry-run and deferred-claim policy | `ConsolidationResult` with the build report and processed extraction episode IDs |
 
 Use `Mycelium` as a context manager or call `close()` to release store ownership.
@@ -789,6 +819,20 @@ npm run build
 The UI renders Markdown, GitHub-flavored tables and lists, and KaTeX notation.
 
 ### Chat-to-memory smoke test
+
+The smaller explicit-memory integration test exercises saving, global/session pins,
+bounded startup context, native search before Build, presentation-only Build, and
+resuming a session through the real chat path:
+
+```bash
+MYCELIUM_RUN_AGENT_MEMORY=1 .venv/bin/pytest -q -s tests/test_agent_memory_integration.py
+```
+
+It uses the configured models, a fresh temporary store, and memory tools only, with
+a four-minute timeout. It starts no server. The printed directory contains restored
+context, Build results, the chat prompt/response, and model diagnostics. Structural
+assertions verify exact retained text, scope and actual pinned citations; inspect
+the answer for semantic quality. The default suite skips native model tests.
 
 With the models configured in `mycelium.toml` available in your running Ollama instance:
 

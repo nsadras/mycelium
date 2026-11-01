@@ -257,6 +257,7 @@ async def chat(session_id: str, req: ChatRequest):
             RetrievalRequest(
                 query=retrieval_query,
                 budget_tokens=initial_prompt_budget,
+                session_id=session_id,
             )
         )
         messages, initial_evidence, fitted_request = build_chat_prompt(

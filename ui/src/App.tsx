@@ -182,7 +182,7 @@ function App() {
           />
         )}
         {activeTab === 'engram' && <Engram setAssistantStatus={setAssistantStatus} />}
-        {activeTab === 'memory' && <MemoryInspector refreshKey={memoryRevision} target={memoryTarget} />}
+        {activeTab === 'memory' && <MemoryInspector refreshKey={memoryRevision} target={memoryTarget} sessions={sessions} />}
         {activeTab === 'wiki' && <WikiExplorer onInspectReview={(proposalId) => { setMemoryTarget({ tab: 'reconsolidation', id: proposalId }); setActiveTab('memory'); }} />}
         {activeTab === 'logs' && <LogExplorer />}
       </main>

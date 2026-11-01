@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from mycelium.artifacts import ArtifactStore
 from mycelium.budget import count_tokens
 from mycelium.search_query import SearchQueryOutput
@@ -23,6 +25,7 @@ from mycelium.evidence_rendering import render_memory_evidence
 from mycelium.store import WikiStore
 from mycelium.database import UnitOfWork
 from mycelium.lifecycle_transaction import LifecycleTransaction
+from mycelium.memory_workspace import merge_memory_evidence
 
 
 class MemoryRetriever:
@@ -71,7 +74,8 @@ class MemoryRetriever:
         except Exception as exc:
             raise RetrievalError("query", str(exc)) from exc
         hits, candidates, selection = await self._select_evidence_from_snapshot(
-            query=request.query, search_query=search_query, budget_tokens=budget_tokens
+            query=request.query, search_query=search_query, budget_tokens=budget_tokens,
+            session_id=request.session_id,
         )
         # No await after validation: rendering sees one event-loop-consistent state.
         builder = RetrievedContextBuilder(self.context_builder.wiki, self.artifacts)
@@ -86,7 +90,8 @@ class MemoryRetriever:
         )
 
     async def _select_evidence_from_snapshot(
-        self, *, query: str, search_query: str, budget_tokens: int
+        self, *, query: str, search_query: str, budget_tokens: int,
+        session_id: str | None = None,
     ) -> tuple[list[ClaimSearchHit], MemoryEvidence, AssistantContextSelection]:
         """Retry admission once if a concurrent edit changes the model's evidence."""
         retry_available = True
@@ -106,12 +111,21 @@ class MemoryRetriever:
                     for hit in hits
                     if (current := builder.current_hit(hit)) is not None
                 ]
-                candidates = builder.build(hits, budget_tokens=budget_tokens)
+                candidates = builder.attach_cited_sources(
+                    merge_memory_evidence(builder.pinned_evidence(session_id), builder.build_interpretation(hits)),
+                    budget_tokens=budget_tokens, include_context=False,
+                )
+                pinned_ids = tuple(r.record_id for r in candidates.records if r.pin_ids)
+                selectable = replace(candidates, records=tuple(r for r in candidates.records if not r.pin_ids))
                 selection = await AssistantContextSelector(self.llm).select_with_trace(
-                    query, candidates, limit=self.initial_result_limit
+                    query, selectable, limit=self.initial_result_limit
                 )
                 if selection.error:
                     raise RetrievalError("admission", selection.error)
+                selection = replace(selection,
+                    selected_ids=(*pinned_ids, *selection.selected_ids),
+                    decisions={**selection.decisions, **{cid: {"disposition": "include", "reason": "Explicitly pinned"} for cid in pinned_ids}},
+                )
                 try:
                     unit.validate_reads()
                 except ValueError as exc:
@@ -158,6 +172,7 @@ class MemoryRetriever:
                 for rank, hit in enumerate(hits, start=1)
             ],
             "selected_record_ids": list(selection.selected_ids),
+            "pinned_claim_ids": [r.record_id for r in evidence.records if r.pin_ids],
             "selected_claim_ids": list(selected_claim_ids),
             "admitted_claim_ids": list(selected_claim_ids),
             "rendered_claim_ids": [

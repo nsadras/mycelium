@@ -110,6 +110,22 @@ class RetrievedContextBuilder:
             seen.add(hit.claim_id)
         return selected
 
+    def pinned_evidence(self, session_id: str | None = None, *, pin_ids=None) -> MemoryEvidence:
+        from mycelium.pins import MemoryPins
+
+        pins = MemoryPins(self.artifacts)
+        try:
+            resolved = pins.resolve(session_id) if pin_ids is None else pins.resolve_ids(pin_ids)
+        except (FileNotFoundError, ValueError) as exc:
+            raise RetrievalError("evidence_integrity", f"Cannot resolve pinned memory: {exc}") from exc
+        evidence = self.build_interpretation([
+            ClaimSearchHit(cid, "", "", None, None, None, None, None)
+            for cid in resolved
+        ], fact_ids=set())
+        return replace(evidence, records=tuple(
+            replace(record, pin_ids=resolved[record.record_id]) for record in evidence.records
+        ))
+
     def build(
         self,
         hits: list[ClaimSearchHit],
@@ -150,7 +166,7 @@ class RetrievedContextBuilder:
         )
 
         def fits(trial):
-            if record_limit is not None and len(trial.records) > record_limit:
+            if record_limit is not None and sum(not r.pin_ids for r in trial.records) > record_limit:
                 return False
             if known_evidence is not None:
                 return (
@@ -313,6 +329,10 @@ class RetrievedContextBuilder:
             records,
             records=tuple(r for r in records.records if r.record_id in shown_ids),
         )
+        # Re-read the selected pin references. Approved replacements follow through;
+        # removed pins and withdrawn evidence cannot stay mandatory in a workspace.
+        pins = self.pinned_evidence(pin_ids=[pid for r in evidence.records for pid in r.pin_ids])
+        records = merge_memory_evidence(pins, records)
 
         return fit_memory_evidence(
             merge_memory_evidence(

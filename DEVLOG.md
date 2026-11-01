@@ -6567,3 +6567,34 @@ remain separate gates.
   empty startup, CLI payloads and uncertain writes, UI failures and cancellation.
   Full Python checks use escalation for the previously reproduced sandbox issue.
   No application services, live-store mutations, or model/prompt changes.
+
+## 2026-11-01 — Explicit pins for continuing context
+
+- Add idempotent pin/list/unpin operations through the library, API and CLI.
+  Pins reference canonical claims in the existing database record store. Eight
+  global pins and eight pins per explicitly selected session bound routine context;
+  no topic inference, migration or extra model stage. Both chat entry points pass
+  their session IDs. Blank prime restores applicable pins without inference.
+- Required interpretations bypass search/model admission and survive evidence,
+  final prompt and tool-workspace fitting. Insufficient budgets fail explicitly.
+  Approved replacements follow through; pending reviews remain unresolved;
+  source withdrawal stops inclusion. Snapshot validation includes pins, and live
+  workspace refresh resolves their current references instead of retaining copied
+  text. Broken required context fails explicitly. Source inspection now creates a
+  fresh builder so changing reviews cannot remain cached across API calls.
+- Extend the existing Memory inspector with per-claim pin controls, a pin list,
+  and session selection in the context preview. Chat evidence marks pinned records.
+  Keep withdrawn pins removable. Document scope as guaranteed inclusion, not a
+  restriction on what ordinary search can find.
+- Validation: 680 Python tests pass, 5 opt-in tests skip; 34 React tests pass;
+  Ruff, frontend lint/build, CLI help and whitespace checks pass. Regressions cover
+  scope/restart, duplicate pins, limits, final prompt budgets, correction/retraction,
+  unresolved reviews, concurrent edits, refresh failures and HTTP/CLI/UI contracts.
+- The new opt-in configured-model test passes in 43.68 seconds using a fresh
+  temporary store, `gemma4:12b` and `embeddinggemma:latest`: two explicitly saved
+  statements are searchable before Build, two presentation calls preserve their
+  exact wording, and both applicable pins reach an empty chat. One native chat
+  response correctly keeps the planting choice undecided. Three generation calls,
+  four embedding calls, no Build failures or integrity findings. Artifacts:
+  `/tmp/pytest-of-nitin/pytest-7/test_explicit_memories_restore0` (temporary).
+  No application server was started/stopped and the live store was untouched.

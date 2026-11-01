@@ -71,7 +71,7 @@ def test_cli_uses_http_and_preserves_structured_output(monkeypatch, capsys):
     monkeypatch.setattr(cli, "urlopen", respond)
     assert cli.main(["--api-url", "http://localhost:8000", "prime", "Continue work", "--budget", "1200", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["rendered_context"] == "Cited context"
-    assert requests == [("http://localhost:8000/api/memory/context", {"query": "Continue work", "budget_tokens": 1200}, 120)]
+    assert requests == [("http://localhost:8000/api/memory/context", {"query": "Continue work", "budget_tokens": 1200, "session_id": None}, 120)]
     assert cli.main(["sources", "claim-1", "claim-2"]) == 0
     assert requests[-1][1]["claim_ids"] == ["claim-1", "claim-2"]
 
@@ -90,3 +90,20 @@ def test_cli_failed_save_reports_retry_key_and_never_retries_automatically(monke
     assert len(calls) == 1
     assert calls[0]["text"] == "  Authored text.\n"
     assert calls[0]["author"] == "agent" and calls[0]["role"] == "assistant"
+
+
+def test_cli_pin_commands_share_explicit_scope_and_use_read_and_delete_methods(monkeypatch, capsys):
+    calls = []
+    def respond(request, timeout):
+        calls.append((request.method, request.full_url,
+                      json.loads(request.data) if request.data else None))
+        return io.BytesIO(b'{}')
+    monkeypatch.setattr(cli, "urlopen", respond)
+    assert cli.main(["pin", "claim-1", "--session", "planning", "--json"]) == 0
+    assert calls[-1][0] == "POST" and calls[-1][2] == {"claim_id": "claim-1", "session_id": "planning"}
+    assert cli.main(["prime", "--session", "planning", "--json"]) == 0
+    assert calls[-1][2]["session_id"] == "planning"
+    assert cli.main(["pins", "--json"]) == 0
+    assert calls[-1][0] == "GET" and calls[-1][2] is None
+    assert cli.main(["unpin", "pin-1", "--json"]) == 0
+    assert calls[-1][0] == "DELETE" and calls[-1][1].endswith("/pins/pin-1")

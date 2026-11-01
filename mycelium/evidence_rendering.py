@@ -149,6 +149,8 @@ def _render_records(records: tuple[EvidenceRecord, ...]) -> list[str]:
             lines.append(f"Subject: {subject}")
         if record.state:
             lines.append(f"State: {_text(record.state)}")
+        if record.pin_ids:
+            lines.append("Pinned for this context; pinning does not resolve uncertainty or reviews.")
         for subject in record.subjects:
             aliases = (
                 "; aliases: " + ", ".join(_text(a) for a in subject.aliases)

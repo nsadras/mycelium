@@ -11,6 +11,8 @@ from mycelium.operations import (
     IngestionResult,
     RememberRequest,
     RememberResult,
+    MemoryPin,
+    PinRequest,
     RetrievalRequest,
     RetrievalResult,
     SourceInput,
@@ -36,6 +38,16 @@ class MemoryPipeline:
     async def remember(self, request: RememberRequest) -> RememberResult:
         async with self._build_lock:
             return await self.encoder.remember(request)
+
+    async def pin(self, request: PinRequest) -> MemoryPin:
+        from mycelium.pins import MemoryPins
+        async with self._build_lock:
+            return MemoryPins(self.encoder.artifacts).add(request)
+
+    async def unpin(self, pin_id: str) -> None:
+        from mycelium.pins import MemoryPins
+        async with self._build_lock:
+            MemoryPins(self.encoder.artifacts).remove(pin_id)
 
     async def retrieve_context(self, request: RetrievalRequest) -> RetrievalResult:
         return await self.retriever.retrieve(request)

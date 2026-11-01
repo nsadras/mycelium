@@ -92,7 +92,7 @@ class MemoryRetriever:
         retry_available = True
         while True:
             try:
-                hits = await self.claim_index.search(search_query)
+                hits = await self.claim_index.search(search_query) if search_query.strip() else []
             except Exception as exc:
                 raise RetrievalError("search", str(exc)) from exc
             unit = UnitOfWork(self.artifacts.db)

@@ -6550,3 +6550,20 @@ remain separate gates.
   in-process HTTP/static-file check stalls in the sandbox; its isolated reproduction
   and full suite pass with escalation. The standard tokenizer was downloaded to
   its cache for test collection. No app server or live store was operated.
+
+## 2026-11-01 — Agent context restoration
+
+- Add an HTTP-backed `mycelium` CLI with prime, search, sources and remember.
+  It reuses the running app and never opens its store or starts services. Structured
+  JSON output, bounded context, explicit author roles and retry keys support agents.
+- Add read-only context/search/source APIs and an Agent context panel beside
+  Remember this in the Memory inspector. Preview/copy uses the same endpoint as
+  prime. Complete rendered context includes current Build/review status inside the
+  requested token budget. Empty-query startup needs no model or embedding call;
+  task-specific context uses existing retrieval, with no extra summary stage.
+- Validation: 671 Python tests pass, 4 opt-in tests skip; 32 frontend tests pass;
+  Ruff, frontend lint/build, CLI help and whitespace checks pass. New tests cover
+  HTTP evidence/source restoration, read-only canonical state, whole-output budget,
+  empty startup, CLI payloads and uncertain writes, UI failures and cancellation.
+  Full Python checks use escalation for the previously reproduced sandbox issue.
+  No application services, live-store mutations, or model/prompt changes.

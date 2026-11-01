@@ -186,6 +186,17 @@ Budgets too small even for the empty evidence envelope raise an explicit error.
 
 ### 2. Assistant tools
 
+External agents use `mycelium prime`, `search`, `sources`, and `remember`, or the
+same `/api/memory/context`, `/search`, `/sources/read`, and `/remember` HTTP routes.
+The CLI is an HTTP client over the app's writer process; it does not start a server
+or contend for the store lock. Context export reuses retrieval and the evidence
+renderer, fitting the complete output including startup instructions and current
+Build/review status to its token budget. A blank query does not invoke embedding
+or semantic selection. Follow-up search reuses the existing ungated search path;
+source inspection requires explicit claim IDs and returns canonical interpretation
+alongside cited source text. The Memory inspector previews/copies the same context.
+No new model stage, synchronization backend, or autonomous capture hook is added.
+
 The chat model can call the read-only `memory_search` and `memory_sources` tools alongside Ollama `web_search` and
 `web_fetch`. All tool calls are displayed in the UI and stored on the assistant message. Web results are external
 observations and are captured immediately as sources; their extraction waits for Build Memory. Memory-tool results are reads

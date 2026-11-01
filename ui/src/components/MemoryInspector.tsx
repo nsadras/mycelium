@@ -18,6 +18,7 @@ import {
   Search,
   ThumbsDown,
   ThumbsUp,
+  Terminal,
 } from 'lucide-react';
 import type { InspectorTab, InspectorTarget } from './memory-inspector/types';
 import { Badge, EmptyState, JsonBlock } from './memory-inspector/presentation';
@@ -27,6 +28,7 @@ import { ClaimDetail, EntityDetail, FactDetail, IdentityDetail, OrganizationDeta
 import { useMemoryInspector } from './memory-inspector/useMemoryInspector';
 import { formatDate, humanize, percentage } from './memory-inspector/utils';
 import RememberMemoryForm from './RememberMemoryForm';
+import AgentContextPanel from './AgentContextPanel';
 
 const tabs: { id: InspectorTab; label: string; icon: typeof Database }[] = [
   { id: 'overview', label: 'Overview', icon: Database },
@@ -46,6 +48,7 @@ const tabs: { id: InspectorTab; label: string; icon: typeof Database }[] = [
 
 export default function MemoryInspector({ refreshKey = 0, target = null }: { refreshKey?: number; target?: InspectorTarget | null }) {
   const [rememberOpen, setRememberOpen] = useState(false);
+  const [contextOpen, setContextOpen] = useState(false);
   const [publication, setPublication] = useState<{sequence: number; path: string; error: string | null}[]>([]);
   const [publicationError, setPublicationError] = useState('');
   const refreshPublication = () => api.get('/memory/build/status').then(response => {
@@ -155,10 +158,16 @@ export default function MemoryInspector({ refreshKey = 0, target = null }: { ref
           <div>
             <h1 className="flex items-center gap-2 text-xl font-bold"><Database className="text-indigo-600" size={21} /> Memory Inspector</h1>
             <p className="mt-1 text-xs text-slate-500">Trace source evidence through episodes, canonical claims, synthesized facts, entity pages, and review decisions.</p>
-            <button type="button" onClick={() => setRememberOpen(value => !value)} aria-expanded={rememberOpen}
-              className="mt-3 flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">
+            <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => { setRememberOpen(value => !value); setContextOpen(false); }} aria-expanded={rememberOpen}
+              className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">
               <Plus size={14} /> Remember this
             </button>
+            <button type="button" onClick={() => { setContextOpen(value => !value); setRememberOpen(false); }} aria-expanded={contextOpen}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">
+              <Terminal size={14} /> Agent context
+            </button>
+            </div>
           </div>
           <div className="flex max-w-full items-center gap-2">
             <nav className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1">
@@ -191,6 +200,9 @@ export default function MemoryInspector({ refreshKey = 0, target = null }: { ref
         <RememberMemoryForm entities={entities} onCancel={() => setRememberOpen(false)} onSaved={claimId => {
           setRememberOpen(false); selectClaim(claimId); setReloadKey(current => current + 1);
         }} />
+      </div>}
+      {contextOpen && <div className="max-h-[70vh] shrink-0 overflow-y-auto border-b border-slate-200 p-4 md:px-6">
+        <AgentContextPanel onClose={() => setContextOpen(false)} />
       </div>}
 
       {error && <div className="flex shrink-0 items-center justify-between gap-3 border-b border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"><span className="flex items-center gap-2"><AlertTriangle size={16} /> {error}</span><button type="button" onClick={() => setReloadKey((current) => current + 1)} className="rounded-md border border-rose-200 bg-white px-3 py-1 text-xs font-semibold">Retry</button></div>}

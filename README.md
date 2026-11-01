@@ -213,6 +213,32 @@ store, as in this example. API contracts and the session helper are described in
 
 ## Settings and access
 
+### Context for external agents
+
+With the app running, use its HTTP-backed CLI to share the same memory store:
+
+```bash
+uv run mycelium remember "I prefer written updates before meetings." --key update-preference
+uv run mycelium prime "Prepare for my project meeting" --budget 6000
+uv run mycelium search "project decisions" --json
+uv run mycelium sources CLAIM_ID
+```
+
+`python -m mycelium` exposes the same commands. `prime` prints bounded cited
+evidence, pending Build status and review counts; it adds no summary generation.
+Without a query, it returns startup context without semantic search. Add `--json`
+for structured results. In the UI, **Memory → Agent context** previews and copies
+the same output. Context is evidence, not authorization for an agent to act.
+
+The client connects to `http://127.0.0.1:8000`; set `MYCELIUM_API_URL` or put
+`--api-url URL` before the command to select another running backend. It never
+starts services or opens the app's database. For agent-authored notes, supply
+`--author NAME --role assistant`; `remember -` reads exact text from standard
+input. Reuse `--key` when retrying a save with the same inputs. Failed commands
+exit nonzero and saves are never automatically retried.
+
+### Application configuration
+
 Edit [mycelium.toml](mycelium.toml) for language, embedding, and speech models,
 context limits, and meeting storage. The app reads it on startup. `MYCELIUM_STORE`
 selects the main memory directory; Engram's recording storage is configured

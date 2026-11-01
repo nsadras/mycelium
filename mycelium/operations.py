@@ -33,6 +33,25 @@ class IngestionResult:
 
 
 @dataclass(frozen=True)
+class RememberRequest:
+    """An explicitly authored statement, retained without semantic selection."""
+
+    text: str
+    idempotency_key: str | None = None
+    subject_entity_id: str | None = None
+    session_id: str = "saved-memories"
+    author: str = "user"
+    role: Literal["user", "assistant", "tool"] = "user"
+
+
+@dataclass(frozen=True)
+class RememberResult:
+    claim_id: str
+    source_id: str
+    episode_id: str
+
+
+@dataclass(frozen=True)
 class RetrievalRequest:
     query: str
     budget_tokens: int | None = None

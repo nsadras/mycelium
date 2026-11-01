@@ -1,6 +1,9 @@
 """Explicit memory build and development reset endpoints."""
 
+from dataclasses import asdict
+
 from fastapi import APIRouter, HTTPException
+from mycelium.operations import RememberRequest
 from mycelium.lifecycle_transaction import mutation_lock
 from server.runtime import (
     clear_memory_store,
@@ -10,6 +13,16 @@ from server.runtime import (
 )
 
 router = APIRouter()
+
+
+@router.post("/remember")
+async def remember(req: RememberRequest):
+    try:
+        return asdict(await get_mem().remember(req))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Memory subject not found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.post("/build")

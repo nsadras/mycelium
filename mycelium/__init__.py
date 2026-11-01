@@ -13,6 +13,8 @@ from mycelium.operations import (
     EvidenceSourceCitation,
     EvidenceTime,
     IngestionResult,
+    RememberRequest,
+    RememberResult,
     MemoryEvidence,
     MemoryWorkspace,
     MemoryWorkspaceOperation,
@@ -26,6 +28,7 @@ from mycelium.operations import (
 __all__ = [
     'Mycelium', 'WikiPage', 'LogEntry', 'DreamReport', 'Session',
     'render_memory_context', 'SourceInput', 'IngestionResult',
+    'RememberRequest', 'RememberResult',
     'RetrievalRequest', 'RetrievalError', 'RetrievalResult', 'WikiPageReference', 'MemoryEvidence', 'MemoryWorkspace',
     'MemoryWorkspaceOperation',
     'EvidenceRecord', 'EvidenceCitation', 'EvidenceTime',

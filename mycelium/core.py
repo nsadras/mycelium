@@ -17,6 +17,8 @@ from mycelium.operations import (
     RetrievalResult,
     SourceInput,
     IngestionResult,
+    RememberRequest,
+    RememberResult,
 )
 from mycelium.pipeline import MemoryPipeline
 from mycelium.retrieval import MemoryRetriever
@@ -206,6 +208,9 @@ class Mycelium:
 
     async def ingest_source(self, source: SourceInput) -> IngestionResult:
         return await self.pipeline.ingest_source(source)
+
+    async def remember(self, request: RememberRequest) -> RememberResult:
+        return await self.pipeline.remember(request)
 
     @asynccontextmanager
     async def session(self, query: str, session_id: Optional[str] = None):

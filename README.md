@@ -119,6 +119,12 @@ Build Memory makes selected information searchable. Your current chat also uses
 its recent conversation context. Build status shows unfinished work; a later
 Build resumes it.
 
+For something you deliberately want retained, open **Memory → Remember this**.
+The exact statement is saved with you as its author and is immediately eligible
+for memory search. You can select an existing subject; Build Memory organizes
+the saved statement into wiki views later. Saving does not assert that the
+statement is objectively true or replace conflicting memories.
+
 Use the application's review and editing controls to change memory. The Markdown
 wiki is also readable outside the app, but its files are generated views and
 external edits are not imported. Corrections involving relative dates show the

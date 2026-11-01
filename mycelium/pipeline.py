@@ -9,6 +9,8 @@ from mycelium.operations import (
     ConsolidationRequest,
     ConsolidationResult,
     IngestionResult,
+    RememberRequest,
+    RememberResult,
     RetrievalRequest,
     RetrievalResult,
     SourceInput,
@@ -30,6 +32,10 @@ class MemoryPipeline:
 
     async def ingest_source(self, source: SourceInput) -> IngestionResult:
         return await self.encoder.ingest_source(source)
+
+    async def remember(self, request: RememberRequest) -> RememberResult:
+        async with self._build_lock:
+            return await self.encoder.remember(request)
 
     async def retrieve_context(self, request: RetrievalRequest) -> RetrievalResult:
         return await self.retriever.retrieve(request)

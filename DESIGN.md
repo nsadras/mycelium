@@ -107,6 +107,7 @@ contracts:
 
 ```text
 SourceInput          -> ingest_source()    -> IngestionResult
+RememberRequest      -> remember()         -> RememberResult
 RetrievalRequest     -> retrieve_context() -> RetrievalResult
 ConsolidationRequest -> consolidate()      -> ConsolidationResult
 ```
@@ -200,6 +201,16 @@ Retention receives source kind and speaker roles, so tool observations and assis
 attributable to their actual sources rather than becoming implicit user commitments.
 
 ### 3. Automatic source capture and explicit extraction
+
+`remember(RememberRequest(...))` and `POST /api/memory/remember` retain a deliberately
+authored statement directly. Capture, exact source-linked claim, optional explicitly
+selected subject, completed extraction checkpoint, and ingestion receipt commit in
+one transaction without model calls. The 1,600-character limit matches retained
+statements. Author and role are recorded without inferring who the statement is about.
+An idempotency key rejects changed input and reuses the original result after restart,
+correction, or retraction. The next Build runs presentation only; it cannot reselect
+or omit the retained statement. Normal retrieval still selects relevant evidence.
+The React Memory inspector exposes this operation as **Remember this**.
 
 Each completed web chat turn is persisted in the session transcript, then captured as a source with stable
 idempotency keys, exact segment timestamps, and speaker roles. A captured-turn cursor advances only after the

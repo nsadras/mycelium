@@ -6531,3 +6531,22 @@ remain separate gates.
   Artifacts use the `decision-comparison-20261005-{first,repeat,recorded}` run roots.
 - Validation: 27 focused harness/retrieval tests pass; Ruff, whitespace checks and
   the final dry run pass. No production code, prompts or model configuration changed.
+
+## 2026-11-01 — Explicitly authored memory
+
+- Add `remember(RememberRequest)` and `/api/memory/remember`, plus a Remember this
+  form in the existing Memory inspector. Preserve exact submitted wording, author,
+  role and optional selected subject as cited evidence. Capture, claim, completed
+  extraction checkpoint and receipt commit together without inference. Build only
+  organizes the retained claim; search can discover it before a Build.
+- Reuse ingestion idempotency, canonical claims, source inspection, corrections,
+  retraction and publication recovery. Retries after restart or source lifecycle
+  changes cannot duplicate or reactivate evidence. No schema migration or new model
+  stage. Explicit authoring is not a truth assertion or automatic supersession.
+- Validation: 667 Python tests pass, 4 opt-in tests skip; 30 frontend tests pass;
+  Ruff, frontend lint/build and whitespace checks pass. New checks exercise exact
+  authorship, presentation-only Build, rollback, HTTP validation, uncertain UI
+  responses, publication failure and restart retries. The full suite's existing
+  in-process HTTP/static-file check stalls in the sandbox; its isolated reproduction
+  and full suite pass with escalation. The standard tokenizer was downloaded to
+  its cache for test collection. No app server or live store was operated.

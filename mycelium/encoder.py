@@ -7,14 +7,19 @@ from dataclasses import asdict
 
 from mycelium.batching import split_text_by_tokens
 from mycelium.models import LogEntry
-from mycelium.operations import IngestionResult, SourceInput
+from mycelium.operations import IngestionResult, RememberRequest, RememberResult, SourceInput
 from mycelium.store import LogStore
 from mycelium.ollama import OllamaClient
 from mycelium.config import Config
 from mycelium.artifacts import (
     ArtifactStore,
+    ClaimEntityReference,
+    ClaimProvenance,
     EpisodeManifest,
+    ExtractionBatchState,
+    ExtractionSegmentDisposition,
     IngestionOperation,
+    MemoryClaim,
     SourceDocument,
     SourceSegment,
     segment_transcript,
@@ -33,6 +38,65 @@ class Encoder:
         self.log_store = log_store
         self.config = config
         self.artifacts = artifacts
+
+    async def remember(self, request: RememberRequest) -> RememberResult:
+        """Commit authored evidence and its claim together; defer only presentation."""
+        if not request.text.strip() or len(request.text) > 1600:
+            raise ValueError("A saved memory must contain 1–1600 characters")
+        if not request.author.strip() or not request.session_id.strip():
+            raise ValueError("Author and session must not be empty")
+        if request.role not in {"user", "assistant", "tool"}:
+            raise ValueError("Memory author role must be user, assistant, or tool")
+        with self.artifacts.db.transaction():
+            captured = await self.ingest_source(SourceInput(
+                transcript=request.text,
+                session_id=request.session_id,
+                source_type="explicit_memory",
+                participants=(request.author,),
+                segments=(SourceSegment("", 0, request.text, speaker=request.author, role=request.role),),
+                metadata={"subject_entity_id": request.subject_entity_id},
+                idempotency_key=request.idempotency_key,
+            ))
+            source = self.artifacts.get_source(captured.source_ids[0])
+            episode = self.artifacts.get_episode(captured.episode_ids[0])
+            claim_id = "claim-" + source.source_id.removeprefix("source-")
+            # Replays never resurrect corrected/retracted evidence or reset its views.
+            if episode.extraction_status != "complete":
+                entity = None
+                if request.subject_entity_id is not None:
+                    entity = self.artifacts.get_entity(request.subject_entity_id)
+                    if entity.status != "active":
+                        raise ValueError("Choose an active subject for the saved memory")
+                self.artifacts.save_claim(MemoryClaim(
+                    claim_id=claim_id,
+                    text=request.text,
+                    about=[] if entity is None else [{"entity": entity.title}],
+                    provenance=[ClaimProvenance(source.source_id, episode.segment_ids,
+                                                source.raw_log_entry_id, request.author)],
+                    recorded_at=source.recorded_at,
+                    evidence_modality="tool" if request.role == "tool" else "speech",
+                    dream_disposition_reason="Explicitly saved; awaiting wiki organization.",
+                ))
+                if entity is not None:
+                    self.artifacts.save_entity_reference(ClaimEntityReference(
+                        reference_id=f"ref-{claim_id}", claim_id=claim_id, role="subject",
+                        surface=entity.title, entity_id=entity.entity_id, confidence=1.0,
+                        reason="Subject explicitly selected when saving memory.", origin="manual",
+                        dream_run_id="", status="active", created_at=source.recorded_at,
+                    ))
+                episode.claim_ids = [claim_id]
+                episode.segment_dispositions = [
+                    ExtractionSegmentDisposition(sid, "claimed", [claim_id])
+                    for sid in episode.segment_ids
+                ]
+                episode.extraction_batches = [ExtractionBatchState(
+                    f"saved-{claim_id}", 1, episode.segment_ids, status="complete", attempt_count=1,
+                )]
+                episode.extraction_status = "complete"
+                self.artifacts.save_episode(episode)
+                self.sync_ingestion_status(episode)
+        self.artifacts.db.publish()
+        return RememberResult(claim_id, source.source_id, episode.episode_id)
 
     async def ingest_source(self, source_input: SourceInput) -> IngestionResult:
         entries = await self.capture_session(

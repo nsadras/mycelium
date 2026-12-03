@@ -29,12 +29,12 @@ export default function RememberMemoryForm({ entities, onSaved, onCancel }: {
     } finally { setBusy(false); }
   }
 
-  return <form onSubmit={save} className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4">
+  return <form onSubmit={save} className="space-y-3 rounded-xl border border-accent/20 bg-accent/5 p-4">
     <label htmlFor="remember-text" className="block text-sm font-bold">Remember this</label>
     <p className="text-xs text-slate-500">Save a statement in your own words. It is available to memory search immediately; Build Memory organizes it into the wiki.</p>
     <textarea id="remember-text" autoFocus rows={4} maxLength={1600} required disabled={busy} value={text}
       onChange={event => { setText(event.target.value); requestKey.current = null; }}
-      className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+      className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-accent" />
     <div className="flex flex-wrap items-center gap-3">
       <label className="text-xs font-semibold" htmlFor="remember-subject">About (optional)</label>
       <select id="remember-subject" value={subject} disabled={busy}
@@ -47,7 +47,7 @@ export default function RememberMemoryForm({ entities, onSaved, onCancel }: {
     </div>
     {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
     <div className="flex gap-2">
-      <button type="submit" disabled={busy || !text.trim()} className="flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+      <button type="submit" disabled={busy || !text.trim()} className="flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-50">
         {busy && <Loader2 size={14} className="animate-spin" />}{busy ? 'Saving…' : 'Save memory'}
       </button>
       <button type="button" disabled={busy} onClick={onCancel} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold">Cancel</button>

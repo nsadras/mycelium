@@ -38,7 +38,7 @@ export default function MemoryPinsPanel({ sessions, claimId, canPin = true, onSe
 
   const shown = claimId ? pins.filter(pin => pin.claim_id === claimId || pin.current_claims.some(claim => claim.claim_id === claimId)) : pins;
   const alreadyPinned = shown.some(pin => pin.session_id === (scope || null));
-  return <section className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4" aria-label="Pinned memories">
+  return <section className="space-y-3 rounded-xl border border-accent/20 bg-accent/5 p-4" aria-label="Pinned memories">
     <h2 className="flex items-center gap-2 text-sm font-bold"><Pin size={15} /> Pinned memories</h2>
     <p className="text-xs text-slate-500">Pinned statements are included when a conversation starts or resumes. Choose up to eight for all chats and eight for each session. Corrections follow through; withdrawn statements stop being included.</p>
     {!claimId && <p className="text-xs text-slate-500">Open a statement under Claims to pin it.</p>}
@@ -51,14 +51,14 @@ export default function MemoryPinsPanel({ sessions, claimId, canPin = true, onSe
         {sessions.map(session => <option key={session.id} value={session.id}>{session.query}</option>)}
       </select>
       <button type="button" disabled={busy || loading || alreadyPinned} onClick={() => void change()}
-        className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+        className="rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-50">
         {busy ? 'Updating…' : alreadyPinned ? 'Pinned here' : 'Pin memory'}
       </button>
     </div>}
     {!loading && shown.length === 0 && <p className="text-xs text-slate-500">No pinned memories{claimId ? ' for this statement' : ''}.</p>}
     <div className="space-y-2">{shown.map(pin => <div key={pin.pin_id} className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3">
       <div className="min-w-0 flex-1">
-        <div className="text-xs font-semibold text-indigo-700">{pin.session_id === null ? 'All chats' : sessions.find(session => session.id === pin.session_id)?.query ?? pin.session_id}</div>
+        <div className="text-xs font-semibold text-accent">{pin.session_id === null ? 'All chats' : sessions.find(session => session.id === pin.session_id)?.query ?? pin.session_id}</div>
         {pin.current_claims.map(claim => <p key={claim.claim_id} className="mt-1 text-sm text-slate-700">
           {onSelectClaim ? <button type="button" onClick={() => onSelectClaim(claim.claim_id)} className="text-left hover:underline">{claim.text}</button> : claim.text}
         </p>)}

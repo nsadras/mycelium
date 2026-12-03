@@ -47,7 +47,7 @@ export function OverviewPanel({ overview }: { overview: ArtifactOverview }) {
                   ].map(([label, count, ratio]) => (
                     <div key={label as string}>
                       <div className="mb-1 flex justify-between text-xs"><span>{label}</span><span className="font-semibold">{count} · {percentage(ratio as number)}</span></div>
-                      <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-indigo-500" style={{ width: percentage(ratio as number) }} /></div>
+                      <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-accent" style={{ width: percentage(ratio as number) }} /></div>
                     </div>
                   ))}
                 </div>
@@ -55,7 +55,7 @@ export function OverviewPanel({ overview }: { overview: ArtifactOverview }) {
 
               <div className="rounded-xl border border-slate-200 p-5">
                 <div className="mb-4 flex items-center gap-2">
-                  {overview.integrity.healthy ? <CheckCircle2 className="text-emerald-600" size={20} /> : <AlertTriangle className="text-rose-600" size={20} />}
+                  {overview.integrity.healthy ? <CheckCircle2 className="text-accent" size={20} /> : <AlertTriangle className="text-rose-600" size={20} />}
                   <h2 className="font-bold">Referential integrity</h2>
                   <Badge tone={overview.integrity.healthy ? 'green' : 'red'}>{overview.integrity.healthy ? 'Healthy' : 'Issues found'}</Badge>
                 </div>
@@ -63,7 +63,7 @@ export function OverviewPanel({ overview }: { overview: ArtifactOverview }) {
                   {Object.entries(overview.integrity.issues).map(([name, values]) => (
                     <div key={name} className="flex items-start justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-xs">
                       <span className="font-medium text-slate-600">{humanize(name)}</span>
-                      {values.length === 0 ? <span className="text-emerald-600">None</span> : <span className="text-right text-rose-600">{values.join(', ')}</span>}
+                      {values.length === 0 ? <span className="text-accent">None</span> : <span className="text-right text-rose-600">{values.join(', ')}</span>}
                     </div>
                   ))}
                 </div>

@@ -127,12 +127,12 @@ export default function Avatar({ status, activeTab }: { status: AssistantStatus;
                 className={cn(
                   "w-full px-3 py-2 rounded-lg text-xs font-bold transition-all border text-left flex flex-col gap-0.5",
                   item.id === selectedAvatarId
-                    ? "bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-600/10"
+                    ? "bg-accent border-accent text-on-accent"
                     : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700"
                 )}
               >
                 <span className="font-bold">{item.name}</span>
-                <span className={cn("text-[10px] font-normal", item.id === selectedAvatarId ? "text-indigo-200" : "text-slate-500")}>
+                <span className={cn("text-[10px] font-normal", item.id === selectedAvatarId ? "text-on-accent/80" : "text-slate-500")}>
                   {item.description}
                 </span>
               </button>
@@ -146,7 +146,7 @@ export default function Avatar({ status, activeTab }: { status: AssistantStatus;
               onClick={handleToggleStateText}
               className={cn(
                 "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-                showStateText ? "bg-indigo-600" : "bg-slate-800"
+                showStateText ? "bg-accent" : "bg-slate-800"
               )}
               aria-label="Toggle mascot state details"
             >

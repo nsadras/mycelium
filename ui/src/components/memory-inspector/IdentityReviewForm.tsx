@@ -66,7 +66,7 @@ export default function IdentityReviewForm({ decision, entities, entityTypes, re
     <label className="mt-3 block text-sm">Note (optional)<textarea aria-label="Review note" value={reviewNote} onChange={e => setReviewNote(e.target.value)} className="mt-1 w-full rounded-lg border-slate-200" /></label>
     {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
     <button disabled={reviewing !== null || claims === null || !!error || (!entityId && !title.trim()) || (claims ?? []).some(c => !texts[c.claim_id]?.trim())}
-      onClick={() => void apply()} className="mt-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+      onClick={() => void apply()} className="mt-3 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent disabled:opacity-50">
       {reviewing ? 'Saving…' : 'Save identity correction'}
     </button>
   </section>;

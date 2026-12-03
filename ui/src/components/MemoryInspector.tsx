@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api, { type Session } from '../lib/api';
+import SporeBackground from './SporeBackground';
 import {
   AlertTriangle,
   ClipboardCheck,
@@ -157,13 +158,12 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
         <button onClick={() => void retryPublication()} className="underline">Retry publication</button>
       </div>}
       <header className="shrink-0 border-b border-slate-200 px-4 py-4 md:px-6">
-        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+        <div className="flex min-w-0 flex-col gap-3">
           <div>
-            <h1 className="flex items-center gap-2 text-xl font-bold"><Database className="text-indigo-600" size={21} /> Memory Inspector</h1>
-            <p className="mt-1 text-xs text-slate-500">Trace source evidence through episodes, canonical claims, synthesized facts, entity pages, and review decisions.</p>
+            <p className="text-xs text-slate-500">Trace source evidence through episodes, canonical claims, synthesized facts, entity pages, and review decisions.</p>
             <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => { setRememberOpen(value => !value); setContextOpen(false); setPinsOpen(false); }} aria-expanded={rememberOpen}
-              className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">
+              className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent">
               <Plus size={14} /> Remember this
             </button>
             <button type="button" onClick={() => { setContextOpen(value => !value); setRememberOpen(false); setPinsOpen(false); }} aria-expanded={contextOpen}
@@ -176,15 +176,15 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
             </button>
             </div>
           </div>
-          <div className="flex max-w-full items-center gap-2">
-            <nav className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <nav aria-label="Inspector views" className="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <button
                     key={tab.id}
                     onClick={() => selectTab(tab.id)}
-                    className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold transition-colors ${activeTab === tab.id ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                    className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold transition-colors ${activeTab === tab.id ? 'bg-white text-accent shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
                   >
                     <Icon size={14} /> {tab.label}
                   </button>
@@ -195,7 +195,7 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
               type="button"
               onClick={() => setReloadKey((current) => current + 1)}
               title="Reload artifacts from disk"
-              className="shrink-0 rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-indigo-700"
+              className="shrink-0 rounded-lg border border-slate-200 p-2 text-slate-500 transition-colors hover:bg-slate-50 hover:text-accent"
             >
               <RefreshCw size={16} />
             </button>
@@ -223,76 +223,77 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
 
       {activeTab !== 'overview' && activeTab !== 'review' && (
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <aside className="flex h-64 w-full shrink-0 flex-col border-b border-slate-200 bg-slate-50 md:h-full md:w-80 md:border-b-0 md:border-r">
+          <aside className="relative isolate flex h-64 w-full shrink-0 flex-col border-b border-divider bg-panel md:h-full md:w-80 md:border-b-0 md:border-r">
+            <SporeBackground />
             <div className="border-b border-slate-200 p-3">
               <div className="relative">
                 <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
-                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${activeTab}…`} className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${activeTab}…`} className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-accent" />
               </div>
             </div>
             <div className="flex-1 space-y-1 overflow-y-auto p-2">
               {activeTab === 'chat' && filteredChatEpisodes.map((session) => (
-                <button key={session.session_id} onClick={() => setSelectedChatId(session.session_id)} className={`w-full rounded-lg p-3 text-left ${selectedChatId === session.session_id ? 'bg-indigo-100 text-indigo-900' : 'hover:bg-white'}`}>
+                <button key={session.session_id} onClick={() => setSelectedChatId(session.session_id)} className={`w-full rounded-lg p-3 text-left ${selectedChatId === session.session_id ? 'bg-accent/15 text-accent' : 'hover:bg-white'}`}>
                   <div className="truncate text-sm font-semibold">{session.query}</div>
                   <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{session.session_id}</span><span>{session.captured_turns} captured</span></div>
                 </button>
               ))}
               {activeTab === 'sources' && filteredSources.map((source) => (
-                <button key={source.source_id} onClick={() => setSelectedSourceId(source.source_id)} className={`w-full rounded-lg p-3 text-left ${selectedSourceId === source.source_id ? 'bg-indigo-100 text-indigo-900' : 'hover:bg-white'}`}>
+                <button key={source.source_id} onClick={() => setSelectedSourceId(source.source_id)} className={`w-full rounded-lg p-3 text-left ${selectedSourceId === source.source_id ? 'bg-accent/15 text-accent' : 'hover:bg-white'}`}>
                   <div className="truncate text-sm font-semibold">{source.session_id || source.source_id}</div>
                   <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{source.source_type}</span><span>{source.segment_count} segments</span></div>
                 </button>
               ))}
               {activeTab === 'episodes' && filteredEpisodes.map((episode) => (
-                <button key={episode.episode_id} onClick={() => setSelectedEpisodeId(episode.episode_id)} className={`w-full rounded-lg p-3 text-left ${selectedEpisodeId === episode.episode_id ? 'bg-indigo-100 text-indigo-900' : 'hover:bg-white'}`}>
+                <button key={episode.episode_id} onClick={() => setSelectedEpisodeId(episode.episode_id)} className={`w-full rounded-lg p-3 text-left ${selectedEpisodeId === episode.episode_id ? 'bg-accent/15 text-accent' : 'hover:bg-white'}`}>
                   <div className="truncate text-sm font-semibold">{episode.episode_id}</div>
                   <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{episode.extraction_status}</span><span>{episode.claim_count} claims</span></div>
                 </button>
               ))}
               {activeTab === 'claims' && filteredClaims.map((claim) => (
-                <button key={claim.claim_id} onClick={() => setSelectedClaimId(claim.claim_id)} className={`w-full rounded-lg p-3 text-left ${selectedClaimId === claim.claim_id ? 'bg-indigo-100 text-indigo-900' : 'hover:bg-white'}`}>
+                <button key={claim.claim_id} onClick={() => setSelectedClaimId(claim.claim_id)} className={`w-full rounded-lg p-3 text-left ${selectedClaimId === claim.claim_id ? 'bg-accent/15 text-accent' : 'hover:bg-white'}`}>
                   <div className="line-clamp-2 text-sm font-semibold">{claim.text}</div>
                   <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{humanize(claim.dream_disposition)}</span><span>{`${claim.view_count ?? 0} views`}</span></div>
                 </button>
               ))}
               {activeTab === 'facts' && filteredFacts.map((fact) => (
-                <button key={fact.fact_id} onClick={() => setSelectedFactId(fact.fact_id)} className={`w-full rounded-lg p-3 text-left ${selectedFactId === fact.fact_id ? 'bg-indigo-100 text-indigo-900' : 'hover:bg-white'}`}>
+                <button key={fact.fact_id} onClick={() => setSelectedFactId(fact.fact_id)} className={`w-full rounded-lg p-3 text-left ${selectedFactId === fact.fact_id ? 'bg-accent/15 text-accent' : 'hover:bg-white'}`}>
                   <div className="line-clamp-2 text-sm font-semibold">{fact.text}</div>
                   <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{fact.synthesis_origin}</span><span>{fact.member_claim_count} claims</span></div>
                 </button>
               ))}
               {activeTab === 'entities' && filteredEntities.map((entity) => (
-                <button key={entity.entity_id} onClick={() => setSelectedEntityId(entity.entity_id)} className={`w-full rounded-lg p-3 text-left ${selectedEntityId === entity.entity_id ? 'bg-indigo-100 text-indigo-900' : 'hover:bg-white'}`}>
+                <button key={entity.entity_id} onClick={() => setSelectedEntityId(entity.entity_id)} className={`w-full rounded-lg p-3 text-left ${selectedEntityId === entity.entity_id ? 'bg-accent/15 text-accent' : 'hover:bg-white'}`}>
                   <div className="truncate text-sm font-semibold">{entity.title}</div>
                   <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{entity.entity_type}</span><span>{entity.status} · {entity.materialization_state}</span></div>
                 </button>
               ))}
               {activeTab === 'identity' && filteredIdentityDecisions.map((decision) => (
-                <button key={decision.decision_id} onClick={() => { setSelectedIdentityDecisionId(decision.decision_id); setReviewNote(''); }} className={`w-full rounded-lg p-3 text-left ${selectedIdentityDecisionId === decision.decision_id ? 'bg-indigo-100 text-indigo-900' : 'hover:bg-white'}`}>
+                <button key={decision.decision_id} onClick={() => { setSelectedIdentityDecisionId(decision.decision_id); setReviewNote(''); }} className={`w-full rounded-lg p-3 text-left ${selectedIdentityDecisionId === decision.decision_id ? 'bg-accent/15 text-accent' : 'hover:bg-white'}`}>
                   <div className="truncate text-sm font-semibold">{decision.proposed_title}</div>
                   <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{humanize(decision.review_state)}</span><span>{decision.proposed_entity_type}</span></div>
                 </button>
               ))}
               {activeTab === 'organization' && filteredOrganizationProposals.map((proposal) => (
-                <button key={proposal.proposal_id} onClick={() => { setSelectedOrganizationProposalId(proposal.proposal_id); setReviewNote(''); }} className={`w-full rounded-lg p-3 text-left ${selectedOrganizationProposalId === proposal.proposal_id ? 'bg-indigo-100 text-indigo-900' : 'hover:bg-white'}`}>
+                <button key={proposal.proposal_id} onClick={() => { setSelectedOrganizationProposalId(proposal.proposal_id); setReviewNote(''); }} className={`w-full rounded-lg p-3 text-left ${selectedOrganizationProposalId === proposal.proposal_id ? 'bg-accent/15 text-accent' : 'hover:bg-white'}`}>
                   <div className="truncate text-sm font-semibold">{humanize(proposal.proposal_type)}</div>
                   <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{proposal.status}</span><span>{formatDate(proposal.created_at)}</span></div>
                 </button>
               ))}
               {activeTab === 'reconsolidation' && filteredProposals.map((proposal) => (
-                <button key={proposal.proposal_id} onClick={() => { setSelectedProposalId(proposal.proposal_id); setReviewNote(''); }} className={`w-full rounded-lg p-3 text-left ${selectedProposalId === proposal.proposal_id ? 'bg-indigo-100 text-indigo-900' : 'hover:bg-white'}`}>
+                <button key={proposal.proposal_id} onClick={() => { setSelectedProposalId(proposal.proposal_id); setReviewNote(''); }} className={`w-full rounded-lg p-3 text-left ${selectedProposalId === proposal.proposal_id ? 'bg-accent/15 text-accent' : 'hover:bg-white'}`}>
                   <div className="line-clamp-2 text-sm font-semibold">{humanize(proposal.proposed_relation)}</div>
                   <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{proposal.status}</span><span>{formatDate(proposal.created_at)}</span></div>
                 </button>
               ))}
               {activeTab === 'dream-runs' && filteredDreamRuns.map((run) => (
-                <button key={run.run_id} onClick={() => setSelectedDreamRunId(run.run_id)} className={`w-full rounded-lg p-3 text-left ${selectedDreamRunId === run.run_id ? 'bg-indigo-100 text-indigo-900' : 'hover:bg-white'}`}>
+                <button key={run.run_id} onClick={() => setSelectedDreamRunId(run.run_id)} className={`w-full rounded-lg p-3 text-left ${selectedDreamRunId === run.run_id ? 'bg-accent/15 text-accent' : 'hover:bg-white'}`}>
                   <div className="truncate text-sm font-semibold">{formatDate(run.completed_at)}</div>
                   <div className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{run.status}</span><span>{run.decision_count} decisions</span></div>
                 </button>
               ))}
               {activeTab === 'files' && filteredFiles.map((file) => (
-                <button key={`${file.group}:${file.filename}`} onClick={() => setSelectedFile(file)} className={`w-full rounded-lg p-3 text-left ${selectedFile?.group === file.group && selectedFile.filename === file.filename ? 'bg-indigo-100 text-indigo-900' : 'hover:bg-white'}`}>
+                <button key={`${file.group}:${file.filename}`} onClick={() => setSelectedFile(file)} className={`w-full rounded-lg p-3 text-left ${selectedFile?.group === file.group && selectedFile.filename === file.filename ? 'bg-accent/15 text-accent' : 'hover:bg-white'}`}>
                   <div className="truncate text-sm font-semibold">{file.filename}</div>
                   <div className="mt-1 text-[11px] capitalize text-slate-500">{file.group}</div>
                 </button>
@@ -302,7 +303,7 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
           </aside>
 
           <main className="relative min-w-0 flex-1 overflow-y-auto">
-            {detailLoading && <div className="sticky top-0 z-10 flex items-center justify-center gap-2 border-b border-indigo-100 bg-indigo-50/95 px-4 py-2 text-xs font-semibold text-indigo-700"><Loader2 className="animate-spin" size={14} /> Loading selected artifact…</div>}
+            {detailLoading && <div className="sticky top-0 z-10 flex items-center justify-center gap-2 border-b border-accent/20 bg-surface px-4 py-2 text-xs font-semibold text-accent"><Loader2 className="animate-spin" size={14} /> Loading selected artifact…</div>}
             {activeTab === 'chat' && (selectedChatEpisode ? (
               <div className="mx-auto max-w-5xl space-y-6 p-5 md:p-8">
                 <div>
@@ -322,14 +323,14 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
               <div className="mx-auto max-w-4xl space-y-6 p-5 md:p-8">
                 <div className="flex flex-wrap items-center gap-2"><h2 className="break-all text-xl font-bold">{selectedEpisode.episode_id}</h2><Badge tone={selectedEpisode.extraction_status === 'complete' ? 'green' : selectedEpisode.extraction_status === 'failed' ? 'red' : 'amber'}>{selectedEpisode.extraction_status}</Badge></div>
                 <div className="grid gap-3 text-sm md:grid-cols-2">
-                  <button onClick={() => selectSource(selectedEpisode.source_id)} className="flex items-center justify-between rounded-lg bg-indigo-50 p-3 text-left text-indigo-700"><span><strong>Source:</strong> {selectedEpisode.source_id}</span><ChevronRight size={15} /></button>
+                  <button onClick={() => selectSource(selectedEpisode.source_id)} className="flex items-center justify-between rounded-lg bg-accent/10 p-3 text-left text-accent"><span><strong>Source:</strong> {selectedEpisode.source_id}</span><ChevronRight size={15} /></button>
                   <div className="rounded-lg bg-slate-50 p-3"><strong>Type:</strong> {selectedEpisode.source_type}</div>
                   <div className="rounded-lg bg-slate-50 p-3"><strong>Occurred:</strong> {formatDate(selectedEpisode.occurred_at)}</div>
                   <div className="rounded-lg bg-slate-50 p-3"><strong>Participants:</strong> {selectedEpisode.participants.join(', ') || 'None'}</div>
                 </div>
                 {selectedEpisode.extraction_error && <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700"><strong>Extraction error:</strong> {selectedEpisode.extraction_error}</div>}
                 <section><h3 className="mb-2 text-sm font-bold">Extraction batches</h3><div className="space-y-2">{selectedEpisode.extraction_batches.map((batch) => <details key={batch.batch_id} className="rounded-lg bg-slate-50 p-3 text-xs"><summary className="cursor-pointer font-mono">{batch.batch_id} · {batch.status} · {batch.attempt_count} attempt(s)</summary><JsonBlock value={{ diagnostics: batch.diagnostics, error: batch.last_error, response: batch.response }} /></details>)}</div></section>
-                <section><h3 className="mb-2 text-sm font-bold">Claims ({selectedEpisode.claim_ids.length})</h3><div className="flex flex-wrap gap-2">{selectedEpisode.claim_ids.map((claimId) => <button key={claimId} onClick={() => selectClaim(claimId)} className="rounded-md bg-indigo-50 px-2 py-1 font-mono text-xs text-indigo-700 hover:bg-indigo-100">{claimId}</button>)}</div></section>
+                <section><h3 className="mb-2 text-sm font-bold">Claims ({selectedEpisode.claim_ids.length})</h3><div className="flex flex-wrap gap-2">{selectedEpisode.claim_ids.map((claimId) => <button key={claimId} onClick={() => selectClaim(claimId)} className="rounded-md bg-accent/10 px-2 py-1 font-mono text-xs text-accent hover:bg-accent/15">{claimId}</button>)}</div></section>
                 <section><h3 className="mb-2 text-sm font-bold">Included segments ({selectedEpisode.segment_ids.length})</h3><div className="flex flex-wrap gap-2">{selectedEpisode.segment_ids.map((id) => <Badge key={id}>{id}</Badge>)}</div></section>
                 <section><h3 className="mb-2 text-sm font-bold">Segment dispositions ({selectedEpisode.segment_dispositions.length})</h3><div className="space-y-2">{selectedEpisode.segment_dispositions.map((item) => <div key={item.segment_id} className="rounded-lg bg-slate-50 p-3 text-xs"><div className="flex flex-wrap items-center gap-2"><Badge tone={item.disposition === 'claimed' ? 'green' : 'slate'}>{item.disposition}</Badge><span className="font-mono">{item.segment_id}</span></div>{item.claim_ids.length > 0 && <div className="mt-1 text-slate-600">Claims: {item.claim_ids.join(', ')}</div>}{item.reason && <div className="mt-1 text-slate-600">{item.reason}</div>}</div>)}</div></section>
               </div>
@@ -361,13 +362,13 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
                   </section>
                 )}
                 <div className="grid gap-4 lg:grid-cols-2">
-                  <section className="rounded-xl border border-indigo-200 p-4">
-                    <div className="mb-2 text-xs font-bold uppercase tracking-wide text-indigo-600">New source-grounded claim</div>
-                    <div className="space-y-3">{selectedProposal.incoming_claim_ids.map((claimId) => <div key={claimId}><p className="text-sm leading-relaxed">{proposalIncomingClaims.find((claim) => claim.claim_id === claimId)?.text ?? 'Claim artifact missing'}</p><button onClick={() => selectClaim(claimId)} className="mt-1 font-mono text-xs text-indigo-700 hover:underline">{claimId}</button></div>)}</div>
+                  <section className="rounded-xl border border-accent/20 p-4">
+                    <div className="mb-2 text-xs font-bold uppercase tracking-wide text-accent">New source-grounded claim</div>
+                    <div className="space-y-3">{selectedProposal.incoming_claim_ids.map((claimId) => <div key={claimId}><p className="text-sm leading-relaxed">{proposalIncomingClaims.find((claim) => claim.claim_id === claimId)?.text ?? 'Claim artifact missing'}</p><button onClick={() => selectClaim(claimId)} className="mt-1 font-mono text-xs text-accent hover:underline">{claimId}</button></div>)}</div>
                   </section>
                   <section className="rounded-xl border border-slate-200 p-4">
                     <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Existing canonical claim</div>
-                    <div className="space-y-3">{selectedProposal.target_claim_ids.map((claimId) => <div key={claimId}><p className="text-sm leading-relaxed">{proposalTargetClaims.find((claim) => claim.claim_id === claimId)?.text ?? 'Claim artifact missing'}</p><button onClick={() => selectClaim(claimId)} className="mt-1 font-mono text-xs text-indigo-700 hover:underline">{claimId}</button></div>)}</div>
+                    <div className="space-y-3">{selectedProposal.target_claim_ids.map((claimId) => <div key={claimId}><p className="text-sm leading-relaxed">{proposalTargetClaims.find((claim) => claim.claim_id === claimId)?.text ?? 'Claim artifact missing'}</p><button onClick={() => selectClaim(claimId)} className="mt-1 font-mono text-xs text-accent hover:underline">{claimId}</button></div>)}</div>
                   </section>
                 </div>
                 <section className="rounded-xl border border-slate-200 p-4 text-sm">
@@ -379,9 +380,9 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
                 {selectedProposal.status === 'pending' && (
                   <section className="rounded-xl border border-slate-200 p-4">
                     <label className="text-sm font-bold" htmlFor="review-note">Reviewer note</label>
-                    <textarea id="review-note" value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} placeholder="Optional rationale for the audit record" className="mt-2 min-h-24 w-full rounded-lg border border-slate-200 p-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+                    <textarea id="review-note" value={reviewNote} onChange={(event) => setReviewNote(event.target.value)} placeholder="Optional rationale for the audit record" className="mt-2 min-h-24 w-full rounded-lg border border-slate-200 p-3 text-sm outline-none focus:ring-2 focus:ring-accent" />
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <button disabled={reviewing !== null} onClick={() => void reviewProposal('approve')} className="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><ThumbsUp size={16} />{reviewing === 'approve' ? 'Applying…' : 'Approve and apply'}</button>
+                      <button disabled={reviewing !== null} onClick={() => void reviewProposal('approve')} className="flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent disabled:opacity-50"><ThumbsUp size={16} />{reviewing === 'approve' ? 'Applying…' : 'Approve and apply'}</button>
                       <button disabled={reviewing !== null} onClick={() => void reviewProposal('reject')} className="flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50"><ThumbsDown size={16} />{reviewing === 'reject' ? 'Rejecting…' : 'Reject proposal'}</button>
                     </div>
                   </section>
@@ -405,7 +406,7 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
                   <div className="space-y-2">
                     {selectedDreamRun.claim_decisions.map((decision) => (
                       <button key={decision.claim_id} onClick={() => selectClaim(decision.claim_id)} className="flex w-full items-start justify-between gap-4 rounded-lg border border-slate-200 p-3 text-left hover:bg-slate-50">
-                        <span className="min-w-0"><span className="break-all font-mono text-xs text-indigo-700">{decision.claim_id}</span><br /><span className="text-xs text-slate-600">{decision.reason}</span>{decision.page_slugs.length > 0 && <span className="mt-1 block text-xs text-slate-400">{decision.page_slugs.join(', ')}</span>}</span>
+                        <span className="min-w-0"><span className="break-all font-mono text-xs text-accent">{decision.claim_id}</span><br /><span className="text-xs text-slate-600">{decision.reason}</span>{decision.page_slugs.length > 0 && <span className="mt-1 block text-xs text-slate-400">{decision.page_slugs.join(', ')}</span>}</span>
                         <Badge tone={decision.disposition === 'routed' ? 'green' : decision.disposition === 'routing_failed' ? 'red' : 'slate'}>{humanize(decision.disposition)}</Badge>
                       </button>
                     ))}

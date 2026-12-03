@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { AlertTriangle, CheckCircle2, CircleHelp, Clock, FileAudio, Gavel, ListChecks, Loader2, RotateCw, Save, Trash2, Upload } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleHelp, Clock, FileAudio, Gavel, ListChecks, Loader2, Menu, RotateCw, Save, Trash2, Upload } from 'lucide-react';
 import api, { engramAudioUrl, type EngramMeeting } from '../lib/api';
 import type { AssistantStatus } from '../lib/assistantStatus';
 import { useSelectionRequests, type SelectionRequest } from '../lib/useSelectionRequests';
+import SporeBackground from './SporeBackground';
 import {
   AudioTransport, List, ProcessingIndicator, TranscriptTurnRow,
 } from './engram/presentation';
@@ -13,9 +14,10 @@ import {
 
 interface EngramProps {
   setAssistantStatus: Dispatch<SetStateAction<AssistantStatus>>;
+  onOpenNavigation?: () => void;
 }
 
-export default function Engram({ setAssistantStatus }: EngramProps) {
+export default function Engram({ setAssistantStatus, onOpenNavigation }: EngramProps) {
   const [meetings, setMeetings] = useState<EngramMeeting[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loadedMeeting, setMeeting] = useState<EngramMeeting | null>(null);
@@ -436,17 +438,11 @@ export default function Engram({ setAssistantStatus }: EngramProps) {
           }}
         />
       )}
-      <div className="w-full md:w-72 h-64 md:h-full bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col shrink-0">
-        <div className="p-4 border-b border-slate-200 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-slate-700 flex items-center gap-2">
-              <FileAudio size={16} /> Engram
-            </h2>
-            <button onClick={refreshMeetings} title="Refresh meetings" className="p-1 hover:bg-slate-100 rounded-md text-indigo-600">
-              <RotateCw size={16} />
-            </button>
-          </div>
-          <div className="flex gap-2">
+      <div className="relative isolate w-full md:w-72 h-64 md:h-full bg-panel border-b md:border-b-0 md:border-r border-divider flex flex-col shrink-0">
+        <SporeBackground />
+        <div className="p-3 border-b border-slate-200">
+          <div className="flex items-center gap-2">
+            {onOpenNavigation && <button type="button" aria-label="Open Menu" onClick={onOpenNavigation} className="rounded-md p-2 text-slate-300 hover:bg-raised md:hidden"><Menu size={22} /></button>}
             <input
               value={title}
               disabled={isUploading}
@@ -465,9 +461,12 @@ export default function Engram({ setAssistantStatus }: EngramProps) {
               onClick={() => uploadRef.current?.click()}
               disabled={isUploading}
               title="Upload raw recording"
-              className="inline-flex items-center justify-center rounded-md border border-slate-200 px-2.5 text-indigo-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-md p-2.5 text-accent hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isUploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+            </button>
+            <button onClick={refreshMeetings} title="Refresh meetings" className="rounded-md p-2 text-slate-400 hover:bg-raised">
+              <RotateCw size={16} />
             </button>
           </div>
         </div>
@@ -478,7 +477,7 @@ export default function Engram({ setAssistantStatus }: EngramProps) {
               onClick={() => selectMeeting(item.id)}
               className={cn(
                 "w-full rounded-md px-3 py-2 text-left text-sm transition-colors",
-                selectedId === item.id ? "bg-indigo-50 text-indigo-700 font-medium" : "hover:bg-slate-50 text-slate-600"
+                selectedId === item.id ? "bg-accent/10 text-accent font-medium" : "hover:bg-slate-50 text-slate-600"
               )}
             >
               <div className="flex items-center gap-2">
@@ -526,7 +525,7 @@ export default function Engram({ setAssistantStatus }: EngramProps) {
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
                   <span className="inline-flex items-center gap-1"><Clock size={13} /> {meeting.duration_seconds ? `${Math.round(meeting.duration_seconds)}s` : 'Duration unknown'}</span>
-                  {meeting.memory_log_entry_id && <span className="font-mono text-emerald-300">{meeting.memory_log_entry_id}</span>}
+                  {meeting.memory_log_entry_id && <span className="font-mono text-accent">{meeting.memory_log_entry_id}</span>}
                   {meeting.audio_path && <span className="inline-flex min-w-0 items-center gap-1"><FileAudio size={13} /> <span className="truncate">{meeting.audio_path}</span></span>}
                 </div>
               </div>
@@ -534,7 +533,7 @@ export default function Engram({ setAssistantStatus }: EngramProps) {
                 <button
                   onClick={() => deleteMeeting(meeting)}
                   disabled={deletingId === meeting.id}
-                  className="inline-flex items-center gap-2 rounded-md border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-lg bg-rose-700 px-3 py-2 text-sm text-white hover:bg-rose-600 disabled:opacity-50"
                 >
                   {deletingId === meeting.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
                   Delete
@@ -542,7 +541,7 @@ export default function Engram({ setAssistantStatus }: EngramProps) {
                 {isBusyStatus(meeting.status) && (
                   <button
                     disabled
-                    className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white opacity-80"
+                    className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent opacity-80"
                   >
                     <Loader2 size={16} className="animate-spin" />
                     {processingLabel(meeting, isFinalizing)}
@@ -552,7 +551,7 @@ export default function Engram({ setAssistantStatus }: EngramProps) {
                   <button
                     onClick={() => void processMeeting()}
                     disabled={isProcessing}
-                    className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
                   >
                     {isProcessing ? <Loader2 size={16} className="animate-spin" /> : <RotateCw size={16} />}
                     {meeting.status === 'ready' ? 'Process' : 'Retry'}
@@ -562,7 +561,7 @@ export default function Engram({ setAssistantStatus }: EngramProps) {
                   <button
                     onClick={finalizeMeeting}
                     disabled={isFinalizing || isSavingSpeakers || Boolean(editingTranscriptTurn) || Boolean(savingTranscriptTurn)}
-                    className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
                   >
                     {isFinalizing ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                     {meeting.status === 'completed' ? 'Retry Summary' : 'Finalize'}
@@ -654,73 +653,76 @@ export default function Engram({ setAssistantStatus }: EngramProps) {
                 )}
               </div>
 
-              <aside className="min-h-0 border-t xl:border-t-0 xl:border-l border-slate-200 overflow-y-auto p-5 space-y-5">
-                {(meeting.status === 'reviewing' || meeting.status === 'completed') && speakerStats.length > 0 && (
-                  <section>
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">Speakers</h2>
-                      <button
-                        onClick={saveSpeakerNames}
-                        disabled={meeting.status !== 'reviewing' || Boolean(meeting.admission_started_at) || Boolean(meeting.memory_log_entry_id) || isSavingSpeakers || isFinalizing || isProcessing || Boolean(savingTranscriptTurn)}
-                        title="Save speaker names"
-                        className="inline-flex items-center justify-center rounded-md border border-slate-200 p-1.5 text-indigo-600 hover:bg-slate-50 disabled:opacity-50"
-                      >
-                        {isSavingSpeakers ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                      </button>
-                    </div>
-                    <div className="space-y-2">
-                      {speakerStats.map((speaker) => (
-                        <div key={speaker.label} className="rounded-md border border-slate-200 px-3 py-2">
-                          <div className="mb-2 flex items-center justify-between gap-2 text-[10px] uppercase tracking-wide text-slate-500">
-                            <span className="inline-flex items-center gap-2 font-mono">
-                              <span className={cn('h-2 w-2 shrink-0 rounded-full', speakerStyle(speaker.label).swatch)} />
-                              {speaker.label}
-                            </span>
-                            <span>{speaker.count} lines · {formatTime(speaker.seconds)}</span>
+              <aside className="relative isolate flex min-h-0 flex-col border-t xl:border-t-0 xl:border-l border-divider bg-panel">
+                <SporeBackground />
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+                  {(meeting.status === 'reviewing' || meeting.status === 'completed') && speakerStats.length > 0 && (
+                    <section>
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">Speakers</h2>
+                        <button
+                          onClick={saveSpeakerNames}
+                          disabled={meeting.status !== 'reviewing' || Boolean(meeting.admission_started_at) || Boolean(meeting.memory_log_entry_id) || isSavingSpeakers || isFinalizing || isProcessing || Boolean(savingTranscriptTurn)}
+                          title="Save speaker names"
+                          className="inline-flex items-center justify-center rounded-md border border-slate-200 p-1.5 text-accent hover:bg-slate-50 disabled:opacity-50"
+                        >
+                          {isSavingSpeakers ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                        </button>
+                      </div>
+                      <div className="space-y-2">
+                        {speakerStats.map((speaker) => (
+                          <div key={speaker.label} className="rounded-md border border-slate-200 px-3 py-2">
+                            <div className="mb-2 flex items-center justify-between gap-2 text-[10px] uppercase tracking-wide text-slate-500">
+                              <span className="inline-flex items-center gap-2 font-mono">
+                                <span className={cn('h-2 w-2 shrink-0 rounded-full', speakerStyle(speaker.label).swatch)} />
+                                {speaker.label}
+                              </span>
+                              <span>{speaker.count} lines · {formatTime(speaker.seconds)}</span>
+                            </div>
+                            <input
+                              disabled={meeting.status !== 'reviewing' || Boolean(meeting.admission_started_at) || Boolean(meeting.memory_log_entry_id) || isSavingSpeakers || isFinalizing || isProcessing || Boolean(savingTranscriptTurn)}
+                              value={speakerNames[speaker.label] ?? ''}
+                              onChange={(event) => setSpeakerNames(prev => ({ ...prev, [speaker.label]: event.target.value }))}
+                              placeholder={speaker.label}
+                              className="w-full rounded-md px-2 py-1.5 text-sm"
+                            />
                           </div>
-                          <input
-                            disabled={meeting.status !== 'reviewing' || Boolean(meeting.admission_started_at) || Boolean(meeting.memory_log_entry_id) || isSavingSpeakers || isFinalizing || isProcessing || Boolean(savingTranscriptTurn)}
-                            value={speakerNames[speaker.label] ?? ''}
-                            onChange={(event) => setSpeakerNames(prev => ({ ...prev, [speaker.label]: event.target.value }))}
-                            placeholder={speaker.label}
-                            className="w-full rounded-md px-2 py-1.5 text-sm"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-                <section>
-                  <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Summary</h2>
-                  <p className="text-sm leading-relaxed text-slate-200">
-                    {meeting.summary?.summary || (meeting.status === 'ready' ? 'This raw recording has not been processed yet.' : meeting.status === 'reviewing' ? 'Finalize this meeting to generate a summary.' : meeting.status === 'completed' ? 'Source saved, awaiting Build Memory. Retry Summary if needed.' : 'Summary appears after processing.')}
-                  </p>
-                </section>
-                <section>
-                  <h2 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><Gavel size={14} /> Decisions</h2>
-                  <List values={meeting.summary?.decisions ?? []} empty="No decisions captured." />
-                </section>
-                <section>
-                  <h2 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><ListChecks size={14} /> Action Items</h2>
-                  {meeting.summary?.action_items?.length ? (
-                    <div className="space-y-2">
-                      {meeting.summary.action_items.map((item, index) => (
-                        <div key={`${item.task}-${index}`} className="rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-200">
-                          <div>{item.task}</div>
-                          <div className="mt-1 text-xs text-slate-500">
-                            {item.owner || 'Unassigned'}{item.due ? ` · ${item.due}` : ''}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-slate-500">No action items captured.</p>
+                        ))}
+                      </div>
+                    </section>
                   )}
-                </section>
-                <section>
-                  <h2 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><CircleHelp size={14} /> Open Questions</h2>
-                  <List values={meeting.summary?.open_questions ?? []} empty="No open questions captured." />
-                </section>
+                  <section>
+                    <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Summary</h2>
+                    <p className="text-sm leading-relaxed text-slate-200">
+                      {meeting.summary?.summary || (meeting.status === 'ready' ? 'This raw recording has not been processed yet.' : meeting.status === 'reviewing' ? 'Finalize this meeting to generate a summary.' : meeting.status === 'completed' ? 'Source saved, awaiting Build Memory. Retry Summary if needed.' : 'Summary appears after processing.')}
+                    </p>
+                  </section>
+                  <section>
+                    <h2 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><Gavel size={14} /> Decisions</h2>
+                    <List values={meeting.summary?.decisions ?? []} empty="No decisions captured." />
+                  </section>
+                  <section>
+                    <h2 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><ListChecks size={14} /> Action Items</h2>
+                    {meeting.summary?.action_items?.length ? (
+                      <div className="space-y-2">
+                        {meeting.summary.action_items.map((item, index) => (
+                          <div key={`${item.task}-${index}`} className="rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-200">
+                            <div>{item.task}</div>
+                            <div className="mt-1 text-xs text-slate-500">
+                              {item.owner || 'Unassigned'}{item.due ? ` · ${item.due}` : ''}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-slate-500">No action items captured.</p>
+                    )}
+                  </section>
+                  <section>
+                    <h2 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><CircleHelp size={14} /> Open Questions</h2>
+                    <List values={meeting.summary?.open_questions ?? []} empty="No open questions captured." />
+                  </section>
+                </div>
               </aside>
             </div>
           </>

@@ -9,6 +9,7 @@ import type { AssistantStatus } from '../lib/assistantStatus';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import PromptNavigator from './PromptNavigator';
+import SporeBackground from './SporeBackground';
 import EvidenceWorkspace from './EvidenceWorkspace';
 
 function cn(...inputs: ClassValue[]) {
@@ -19,32 +20,30 @@ function ToolEvents({ events }: { events: NonNullable<Message['tool_events']> })
   const [open, setOpen] = useState<Record<number, boolean>>({});
 
   return (
-    <div className="mb-3 space-y-1.5 border-b border-slate-200 pb-2">
+    <div className="mb-4 space-y-1">
       {events.map((event, index) => {
         const isOpen = Boolean(open[index]);
         return (
           <div
             key={`${event.tool_name}-${index}`}
-            className={cn(
-              "rounded-md border bg-white text-xs",
-              event.failed ? "border-rose-200" : "border-slate-200"
-            )}
+            className="rounded-md text-xs"
           >
             <button
               type="button"
               onClick={() => setOpen(prev => ({ ...prev, [index]: !isOpen }))}
-              className="flex w-full items-center gap-2 px-2 py-1.5 text-left"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-raised"
+              aria-expanded={isOpen}
               title="Show tool call details"
             >
               {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-              <Globe size={13} className={event.failed ? "text-rose-500" : "text-indigo-500"} />
+              <Globe size={13} className={event.failed ? "text-rose-500" : "text-accent"} />
               <span className="font-semibold text-slate-700">{event.tool_name}</span>
-              <span className={cn("ml-auto rounded px-1.5 py-0.5 text-[10px] font-semibold", event.failed ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700")}>
-                {event.failed ? "failed" : "ok"}
+              <span className={cn("ml-auto px-1.5 text-xs", event.failed ? "text-rose-300" : "text-slate-400")}>
+                {event.failed ? "Failed" : "Done"}
               </span>
             </button>
             {isOpen && (
-              <div className="space-y-2 border-t border-slate-100 px-2 py-2">
+              <div className="space-y-2 px-2 py-2">
                 <div>
                   <div className="mb-1 font-semibold uppercase tracking-wide text-slate-400">Arguments</div>
                   <pre className="max-h-40 overflow-auto rounded bg-slate-50 p-2 text-[11px] leading-relaxed text-slate-700">
@@ -73,22 +72,23 @@ function RetrievalTrace({ trace }: { trace: NonNullable<Message['retrieval_trace
   const included = trace.candidates.filter(candidate => candidate.decision?.disposition === 'include');
 
   return (
-    <div className="mb-3 border-b border-slate-200 pb-2 text-xs">
+    <div className="mb-4 text-xs">
       <button
         type="button"
         onClick={() => setOpen(value => !value)}
-        className="flex w-full items-center gap-2 rounded-md bg-white px-2 py-1.5 text-left ring-1 ring-slate-200"
+        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-raised"
+        aria-expanded={open}
         title="Show memory retrieval decisions"
       >
         {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-        <Compass size={13} className="text-indigo-500" />
+        <Compass size={13} className="text-accent" />
         <span className="font-semibold text-slate-700">Memory retrieval</span>
         <span className="ml-auto text-[10px] text-slate-500">
           {included.length} selected · {trace.rendered_claim_ids.length} rendered
         </span>
       </button>
       {open && (
-        <div className="mt-1.5 max-h-72 space-y-1 overflow-auto rounded-md bg-white p-2 ring-1 ring-slate-200">
+        <div className="mt-1.5 max-h-72 space-y-1 overflow-auto rounded-md bg-workspace p-2">
           <div className="mb-2 text-[10px] text-slate-500">
             {trace.embedding_model} · hybrid candidates: {trace.candidates.length}/{trace.candidate_limit}
           </div>
@@ -102,14 +102,14 @@ function RetrievalTrace({ trace }: { trace: NonNullable<Message['retrieval_trace
             <div className="p-2 text-amber-700">Missing evidence: {trace.remaining_gaps.join('; ')}</div>
           )}
           {trace.candidates.map(candidate => (
-            <div key={candidate.claim_id} className="rounded border border-slate-100 px-2 py-1.5">
+            <div key={candidate.claim_id} className="rounded bg-surface px-2 py-1.5">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[10px] text-slate-400">#{candidate.rank}</span>
                 <span className="truncate font-mono text-[10px] text-slate-600">{candidate.claim_id}</span>
                 <span className={cn(
                   "ml-auto rounded px-1.5 py-0.5 text-[10px] font-semibold",
                   candidate.decision?.disposition === 'include'
-                    ? "bg-emerald-50 text-emerald-700"
+                    ? "bg-accent/10 text-accent"
                     : "bg-slate-100 text-slate-600"
                 )}>
                   {candidate.decision?.disposition ?? 'undecided'}
@@ -130,27 +130,24 @@ function RetrievalTrace({ trace }: { trace: NonNullable<Message['retrieval_trace
 
 export const ChatMessageItem = memo(function ChatMessageItem({ m, id }: { m: Message; id?: string }) {
   return (
-    <div id={id} className={cn("flex", m.role === 'user' ? "justify-end" : "justify-start")}>
+    <article id={id} aria-label={m.role === 'user' ? 'Your message' : 'Assistant message'} className={cn("mx-auto flex max-w-4xl scroll-mt-6", m.role === 'user' ? "justify-end" : "justify-start")}>
       <div className={cn(
-        "max-w-[85%] rounded-2xl px-4 py-3 text-sm shadow-sm",
+        "min-w-0 rounded-2xl px-4 py-4 text-[15px] leading-relaxed break-words",
         m.role === 'user' 
-          ? "bg-indigo-600 text-white rounded-br-none" 
-          : "bg-slate-100 text-slate-800 rounded-bl-none"
+          ? "max-w-[85%] bg-user-message text-slate-100"
+          : "max-w-full md:max-w-[min(100%,48rem)] bg-surface text-slate-100"
       )}>
-        <div className="font-bold text-[10px] uppercase mb-1 opacity-70">
-          {m.role}
-        </div>
         {m.role === 'user' ? (
           <div className="whitespace-pre-wrap leading-relaxed">{m.content}</div>
         ) : (
           <>
             {m.loaded_pages && m.loaded_pages.length > 0 && (
-              <div className="mb-3 flex flex-wrap gap-1.5 border-b border-slate-200 pb-2">
+              <div className="mb-4 flex flex-wrap gap-1.5">
                 {m.loaded_pages.map((page) => (
                   <span
                     key={page.slug}
                     title={`Wiki page associated with the initial evidence: ${page.slug} v${page.version}`}
-                    className="inline-flex items-center gap-1 rounded bg-white px-2 py-1 text-[10px] font-semibold text-indigo-600 ring-1 ring-indigo-100"
+                    className="inline-flex items-center gap-1 rounded bg-workspace px-2 py-1 text-xs text-accent"
                   >
                     <BookOpen size={11} />
                     {page.title}
@@ -167,7 +164,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({ m, id }: { m: Mes
             {m.retrieval_trace && (
               <RetrievalTrace trace={m.retrieval_trace} />
             )}
-            <div className="prose prose-sm prose-slate max-w-none prose-chat overflow-hidden">
+            <div className="prose-chat max-w-none overflow-hidden">
               <ReactMarkdown 
                 remarkPlugins={[remarkGfm, remarkMath]} 
                 rehypePlugins={[rehypeKatex]}
@@ -189,7 +186,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({ m, id }: { m: Mes
           </>
         )}
       </div>
-    </div>
+    </article>
   );
 });
 
@@ -242,61 +239,14 @@ export default function Chat({
     };
   }, []);
 
-  const [activePromptIndex, setActivePromptIndex] = useState<number | null>(null);
-  const [navOpenMobile, setNavOpenMobile] = useState(false);
-
   const userPrompts = useMemo(
-    () => messages
-      .map((m, index) => ({ ...m, originalIndex: index }))
-      .filter(m => m.role === 'user'),
+    () => messages.flatMap((message, index) => message.role === 'user'
+      ? [{ id: `msg-${index}`, content: message.content }]
+      : []),
     [messages],
   );
 
-  const showNav = userPrompts.length >= 5;
-
-  useEffect(() => {
-    const container = scrollRef.current;
-    if (!container || !showNav) return;
-
-    const handleScroll = () => {
-      let currentActive: number | null = null;
-      let minDistance = Infinity;
-
-      userPrompts.forEach((prompt) => {
-        const el = document.getElementById(`msg-${prompt.originalIndex}`);
-        if (el) {
-          const rect = el.getBoundingClientRect();
-          const containerRect = container.getBoundingClientRect();
-          
-          // Calculate distance from the top of the container
-          const distance = Math.abs(rect.top - containerRect.top);
-          if (distance < minDistance) {
-            minDistance = distance;
-            currentActive = prompt.originalIndex;
-          }
-        }
-      });
-
-      if (currentActive !== null) {
-        setActivePromptIndex(currentActive);
-      }
-    };
-
-    container.addEventListener('scroll', handleScroll);
-    handleScroll();
-
-    return () => {
-      container.removeEventListener('scroll', handleScroll);
-    };
-  }, [showNav, userPrompts]);
-
-  const handleJumpToPrompt = (msgIndex: number) => {
-    const el = document.getElementById(`msg-${msgIndex}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setActivePromptIndex(msgIndex);
-    }
-  };
+  const showNav = userPrompts.length > 1;
 
   useEffect(() => {
     activeSession.current = selectedId;
@@ -313,7 +263,6 @@ export default function Chat({
         setAssistantStatus(selectedId && pending.current.has(selectedId)
           ? { activity: 'thinking', label: 'Thinking', detail: 'Reply request is still running' }
           : { activity: 'idle', label: 'Idle', detail: selectedId ? 'Ready' : 'Select a session' });
-        setNavOpenMobile(false);
       })
       .catch(() => {
         if (controller.signal.aborted || generation !== viewGeneration.current) return;
@@ -415,26 +364,27 @@ export default function Chat({
       {/* Mobile backdrop for Session list */}
       {sessionsOpenMobile && (
         <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden"
+          className="fixed inset-0 bg-black/60 z-30 md:hidden"
           onClick={onCloseSessionsMobile}
         />
       )}
       {/* Session History Sidebar */}
       <div 
         className={cn(
-          "bg-white border-r border-slate-200 flex flex-col shrink-0 transition-transform duration-300 z-40 md:z-auto",
+          "isolate bg-panel border-r border-divider flex flex-col shrink-0 transition-transform duration-300 z-40 md:z-auto",
           // Desktop styling
-          "md:translate-x-0 md:static md:w-64 md:h-full md:flex",
+          "md:translate-x-0 md:relative md:w-64 md:h-full md:flex md:shadow-none",
           // Mobile styling: overlay slide-in drawer
           "fixed top-0 left-0 h-full w-64 shadow-2xl",
           sessionsOpenMobile ? "translate-x-0" : "-translate-x-full"
         )}
       >
+        <SporeBackground />
         <div className="p-4 flex items-center justify-between border-b border-slate-200">
           <h2 className="font-semibold text-slate-700 flex items-center gap-2">
             <History size={16} /> Sessions
           </h2>
-          <button onClick={handleCreate} title="New session" className="p-1 hover:bg-slate-100 rounded-md text-indigo-600 transition-colors">
+          <button onClick={handleCreate} title="New session" className="p-1 hover:bg-slate-100 rounded-md text-accent transition-colors">
             <Plus size={20} />
           </button>
         </div>
@@ -444,7 +394,7 @@ export default function Chat({
               key={s.id}
               className={cn(
                 "group flex items-center gap-1 rounded-md text-sm transition-colors",
-                selectedId === s.id ? "bg-indigo-50 text-indigo-700 font-medium" : "hover:bg-slate-50 text-slate-600"
+                selectedId === s.id ? "bg-accent/10 text-accent font-medium" : "hover:bg-slate-50 text-slate-600"
               )}
             >
               {editingSessionId === s.id ? (
@@ -458,10 +408,10 @@ export default function Chat({
                   <input
                     value={editingName}
                     onChange={(e) => setEditingName(e.target.value)}
-                    className="min-w-0 flex-1 rounded border border-indigo-200 bg-white px-2 py-1 text-sm text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="min-w-0 flex-1 rounded border border-accent/20 bg-white px-2 py-1 text-sm text-slate-800 focus:outline-none focus:ring-1 focus:ring-accent"
                     autoFocus
                   />
-                  <button type="submit" title="Save name" className="p-1 text-emerald-600 hover:bg-emerald-50 rounded">
+                  <button type="submit" title="Save name" className="p-1 text-accent hover:bg-accent/10 rounded">
                     <Check size={14} />
                   </button>
                   <button
@@ -485,7 +435,7 @@ export default function Chat({
                   <button
                     onClick={() => startRename(s)}
                     title="Rename session"
-                    className="mr-1 p-1 text-slate-400 opacity-0 transition-opacity hover:bg-slate-100 hover:text-indigo-600 rounded group-hover:opacity-100"
+                    className="mr-1 p-1 text-slate-400 opacity-0 transition-opacity hover:bg-slate-100 hover:text-accent rounded group-hover:opacity-100"
                   >
                     <Pencil size={14} />
                   </button>
@@ -497,72 +447,41 @@ export default function Chat({
       </div>
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-white relative">
+      <div className="flex-1 flex flex-col min-w-0 bg-workspace relative">
         {historyError && <div role="alert" className="m-4 text-sm text-rose-700">
           {historyError} <button type="button" onClick={() => setHistoryReload(value => value + 1)} className="underline">Retry history</button>
         </div>}
         {selectedId && sendErrors[selectedId] && <p role="alert" className="m-4 text-sm text-rose-700">{sendErrors[selectedId]}</p>}
-        <div 
-          className={cn(
-            "flex-1 overflow-y-auto px-3 py-6 space-y-6 md:pl-6",
-            showNav ? "md:pr-20" : "md:pr-6"
-          )} 
-          ref={scrollRef}
-        >
-          {messages.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-slate-400">
-              {selectedId ? (historyReady ? "Start the conversation..." : historyError ? "Session history is unavailable." : "Loading session...") : "Select or create a session to start."}
-            </div>
-          ) : (
-            messages.map((m, i) => (
-              <ChatMessageItem key={i} m={m} id={m.role === 'user' ? `msg-${i}` : undefined} />
-            ))
-          )}
-          {isLoading && (
-            <div className="flex justify-start">
-              <div className="bg-slate-100 text-slate-800 rounded-2xl rounded-bl-none px-4 py-3 text-sm shadow-sm flex gap-1">
-                <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" />
-                <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.2s]" />
-                <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.4s]" />
-              </div>
-            </div>
-          )}
-        </div>
-
-        {showNav && (
-          <>
-            {/* Desktop Navigation stack (hidden on mobile) */}
-            <PromptNavigator
-              userPrompts={userPrompts}
-              activePromptIndex={activePromptIndex}
-              onJumpToPrompt={handleJumpToPrompt}
-            />
-
-            {/* Mobile Navigation float trigger button */}
-            <button
-              type="button"
-              onClick={() => setNavOpenMobile(true)}
-              className="md:hidden fixed right-3 bottom-24 w-10 h-10 rounded-full bg-slate-900/90 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shadow-lg hover:bg-slate-800 transition-colors z-20 cursor-pointer active:scale-95"
-              title="Thread Navigation"
-            >
-              <Compass size={20} />
-            </button>
-
-            {/* Mobile Navigation overlay drawer */}
-            {navOpenMobile && (
-              <PromptNavigator
-                userPrompts={userPrompts}
-                activePromptIndex={activePromptIndex}
-                onJumpToPrompt={(idx) => {
-                  handleJumpToPrompt(idx);
-                  setNavOpenMobile(false);
-                }}
-                isMobileView={true}
-                onCloseMobile={() => setNavOpenMobile(false)}
-              />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div
+            className={cn(
+              "flex-1 overflow-y-auto px-3 py-6 space-y-6 md:pr-6",
+              showNav ? "md:pl-20" : "md:pl-6"
             )}
-          </>
-        )}
+            ref={scrollRef}
+          >
+            {messages.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-slate-400">
+                {selectedId ? (historyReady ? "Start the conversation..." : historyError ? "Session history is unavailable." : "Loading session...") : "Select or create a session to start."}
+              </div>
+            ) : (
+              messages.map((m, i) => (
+                <ChatMessageItem key={i} m={m} id={m.role === 'user' ? `msg-${i}` : undefined} />
+              ))
+            )}
+            {isLoading && (
+              <div className="flex justify-start">
+                <div className="bg-surface text-slate-100 rounded-2xl px-4 py-3 text-sm flex gap-1">
+                  <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce" />
+                  <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.2s]" />
+                  <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:0.4s]" />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {showNav && <PromptNavigator key={selectedId} entries={userPrompts} scrollRef={scrollRef} />}
+        </div>
 
         <form onSubmit={handleSend} className="p-3 md:p-6 border-t border-slate-200">
           <div className="relative">
@@ -585,15 +504,15 @@ export default function Chat({
                   });
                 }
               }}
-              placeholder={selectedId ? "Send a message (saved automatically; use Build Memory for recall)..." : "Select a session first"}
+              placeholder={selectedId ? "Message this session…" : "Select a session first"}
               disabled={!selectedId || isLoading}
-              className="w-full bg-slate-100 border-none rounded-xl pl-4 pr-12 py-3 focus:ring-2 focus:ring-indigo-500 disabled:opacity-50 transition-all shadow-inner"
+              className="w-full bg-surface border-none rounded-xl pl-4 pr-12 py-3 focus:ring-2 focus:ring-accent disabled:opacity-50 transition-all"
             />
             <button
               type="submit"
               aria-label="Send message"
               disabled={!selectedId || !input.trim() || isLoading || !historyReady}
-              className="absolute right-2 top-1.5 p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:hover:bg-indigo-600 transition-colors shadow-md"
+              className="absolute right-2 top-1.5 p-1.5 bg-accent text-on-accent rounded-lg hover:bg-accent-hover disabled:opacity-50 disabled:hover:bg-accent transition-colors"
             >
               <Send size={18} />
             </button>

@@ -4,12 +4,8 @@ import api, { type Session } from './lib/api';
 import Chat from './components/Chat';
 import Myco from './components/Myco';
 import Engram from './components/Engram';
-import MemoryInspector from './components/MemoryInspector';
-import WikiExplorer from './components/WikiExplorer';
-import LogExplorer from './components/LogExplorer';
-import Sidebar from './components/Sidebar';
-import SporeBackground from './components/SporeBackground';
-import type { InspectorTarget } from './components/memory-inspector/types';
+import Memory, { type MemoryOperation } from './components/Memory';
+import Sidebar, { type PrimaryTab } from './components/Sidebar';
 import { idleStatus, type AssistantActivity, type AssistantStatus } from './lib/assistantStatus';
 
 const memoryOperationStatus: Record<
@@ -26,20 +22,14 @@ function isMemoryActivity(activity: AssistantActivity) {
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState<'chat' | 'myco' | 'engram' | 'memory' | 'wiki' | 'logs'>('chat');
+  const [activeTab, setActiveTab] = useState<PrimaryTab>('myco');
   const [sessions, setSessions] = useState<Session[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
-  const [runningMemoryOperation, setRunningMemoryOperation] = useState<string | null>(null);
+  const [runningMemoryOperation, setRunningMemoryOperation] = useState<MemoryOperation | null>(null);
   const [memoryRevision, setMemoryRevision] = useState(0);
-  const [memoryTarget, setMemoryTarget] = useState<InspectorTarget | null>(null);
   const [assistantStatus, setAssistantStatus] = useState<AssistantStatus>(idleStatus);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sessionsOpen, setSessionsOpen] = useState(false);
-
-  const selectPrimaryTab = (tab: 'chat' | 'myco' | 'engram' | 'memory' | 'wiki' | 'logs') => {
-    if (tab === 'memory') setMemoryTarget(null);
-    setActiveTab(tab);
-  };
 
   useEffect(() => {
     const fetchSessions = async () => {
@@ -81,12 +71,8 @@ function App() {
     }
   };
 
-  const handleBuildMemory = async () => {
-    await handleMemoryOperation('build');
-  };
-
   const handleMemoryOperation = async (
-    operation: 'build' | 'clear-memory' | 'rebuild-wiki'
+    operation: MemoryOperation
   ) => {
     let shouldResetStatus = true;
     try {
@@ -124,48 +110,40 @@ function App() {
   };
 
   return (
-    <div className="relative flex w-full h-dvh text-slate-100 overflow-hidden z-10">
-      <SporeBackground />
+    <div className="relative flex w-full h-dvh bg-workspace text-slate-100 overflow-hidden z-10">
       <Sidebar 
         activeTab={activeTab} 
-        setActiveTab={selectPrimaryTab}
-        onBuildMemory={handleBuildMemory}
-        onMemoryOperation={handleMemoryOperation}
-        runningMemoryOperation={runningMemoryOperation}
+        setActiveTab={setActiveTab}
         assistantStatus={assistantStatus}
         isOpenMobile={sidebarOpen}
         onCloseMobile={() => setSidebarOpen(false)}
       />
       
-      <main className="flex-1 flex flex-col min-w-0 h-full relative z-10">
+      <main className="flex-1 flex flex-col min-w-0 h-full relative z-10 bg-workspace">
         {/* Mobile top header bar */}
-        <div className="flex md:hidden items-center justify-between p-4 bg-slate-900 border-b border-slate-800 text-white shrink-0">
+        {activeTab === 'chat' && <div className="flex md:hidden items-center justify-between p-4 bg-slate-900 border-b border-slate-800 text-white shrink-0">
           <button 
             onClick={() => setSidebarOpen(true)}
-            className="p-1 hover:bg-slate-800 rounded-md text-emerald-400 cursor-pointer"
+            className="p-1 hover:bg-slate-800 rounded-md text-accent cursor-pointer"
             title="Open Menu"
           >
             <Menu size={24} />
           </button>
           
           <div className="flex items-center gap-2">
-            <span className="font-bold text-sm uppercase tracking-wider text-emerald-400">
-              {activeTab}
+            <span className="font-bold text-sm uppercase tracking-wider text-accent">
+              Sessions
             </span>
           </div>
 
-          {activeTab === 'chat' ? (
-            <button 
+            <button
               onClick={() => setSessionsOpen(true)}
-              className="p-1 hover:bg-slate-800 rounded-md text-emerald-400 cursor-pointer"
+              className="p-1 hover:bg-slate-800 rounded-md text-accent cursor-pointer"
               title="Open Sessions"
             >
               <History size={24} />
             </button>
-          ) : (
-            <div className="w-8" />
-          )}
-        </div>
+        </div>}
 
         {activeTab === 'chat' && (
           <Chat 
@@ -182,11 +160,9 @@ function App() {
             onCloseSessionsMobile={() => setSessionsOpen(false)}
           />
         )}
-        {activeTab === 'myco' && <Myco />}
-        {activeTab === 'engram' && <Engram setAssistantStatus={setAssistantStatus} />}
-        {activeTab === 'memory' && <MemoryInspector refreshKey={memoryRevision} target={memoryTarget} sessions={sessions} />}
-        {activeTab === 'wiki' && <WikiExplorer onInspectReview={(proposalId) => { setMemoryTarget({ tab: 'reconsolidation', id: proposalId }); setActiveTab('memory'); }} />}
-        {activeTab === 'logs' && <LogExplorer />}
+        {activeTab === 'myco' && <Myco onOpenNavigation={() => setSidebarOpen(true)} />}
+        {activeTab === 'engram' && <Engram setAssistantStatus={setAssistantStatus} onOpenNavigation={() => setSidebarOpen(true)} />}
+        {activeTab === 'memory' && <Memory refreshKey={memoryRevision} sessions={sessions} onMemoryOperation={handleMemoryOperation} runningMemoryOperation={runningMemoryOperation} onOpenNavigation={() => setSidebarOpen(true)} />}
       </main>
     </div>
   );

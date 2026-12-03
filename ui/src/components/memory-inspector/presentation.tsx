@@ -13,10 +13,10 @@ export function EmptyState({ children }: { children: string }) {
 export function Badge({ children, tone = 'slate' }: { children: React.ReactNode; tone?: 'slate' | 'green' | 'amber' | 'red' | 'indigo' }) {
   const colors = {
     slate: 'bg-slate-100 text-slate-600',
-    green: 'bg-emerald-50 text-emerald-700',
+    green: 'bg-accent/10 text-accent',
     amber: 'bg-amber-50 text-amber-700',
     red: 'bg-rose-50 text-rose-700',
-    indigo: 'bg-indigo-50 text-indigo-700',
+    indigo: 'bg-accent/10 text-accent',
   };
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${colors[tone]}`}>{children}</span>;
 }

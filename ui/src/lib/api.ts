@@ -21,6 +21,10 @@ export interface Message {
   tool_events?: ToolEvent[];
   retrieval_trace?: RetrievalTrace;
   memory_workspace?: MemoryWorkspace;
+  coverage?: {
+    unread_conversation_updates: number;
+    tool_errors: Array<{ tool: string; error: string }>;
+  };
 }
 
 export interface RetrievalTrace {

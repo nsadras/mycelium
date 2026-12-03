@@ -6,15 +6,15 @@ import { cn, formatTime, speakerInitials, speakerStyle, type TranscriptTurn } fr
 export function ProcessingIndicator({ label, compact = false }: { label: string; compact?: boolean }) {
   return (
     <div className={cn(
-      "shrink-0 border-b border-emerald-500/15 bg-emerald-950/20",
+      "shrink-0 border-b border-accent/15 bg-accent/5",
       compact ? "w-full max-w-md rounded-md border px-4 py-3" : "px-5 py-3"
     )}>
-      <div className="mb-2 flex items-center gap-2 text-sm font-medium text-emerald-100">
-        <Loader2 size={16} className="animate-spin text-emerald-300" />
+      <div className="mb-2 flex items-center gap-2 text-sm font-medium text-accent">
+        <Loader2 size={16} className="animate-spin text-accent" />
         <span>{label}</span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-emerald-950/80">
-        <div className="engram-progress-bar h-full w-1/3 rounded-full bg-emerald-400" />
+      <div className="h-1.5 overflow-hidden rounded-full bg-raised">
+        <div className="engram-progress-bar h-full w-1/3 rounded-full bg-accent" />
       </div>
     </div>
   );
@@ -113,7 +113,7 @@ export function TranscriptTurnRow({
                 <select
                   value={draftSpeaker}
                   onChange={event => setDraftSpeaker(event.target.value)}
-                  className="w-full rounded-md border border-slate-600 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-500"
+                  className="w-full rounded-md border border-slate-600 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none focus:border-accent"
                 >
                   {speakerOptions.map(option => (
                     <option key={option.value} value={option.value}>{option.label}</option>
@@ -144,7 +144,7 @@ export function TranscriptTurnRow({
                     }
                   }}
                   rows={Math.min(6, Math.max(2, Math.ceil(drafts[index].length / 80)))}
-                  className="w-full resize-y rounded-md border border-slate-600 bg-slate-950/70 px-3 py-2 text-sm leading-6 text-slate-100 outline-none focus:border-emerald-500"
+                  className="w-full resize-y rounded-md border border-slate-600 bg-slate-950/70 px-3 py-2 text-sm leading-6 text-slate-100 outline-none focus:border-accent"
                 />
               </label>
             ))}
@@ -166,7 +166,7 @@ export function TranscriptTurnRow({
                 disabled={hasEmptyDraft || isSaving}
                 title="Save transcript changes"
                 aria-label="Save transcript changes"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-50"
               >
                 {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
               </button>
@@ -219,14 +219,14 @@ export function AudioTransport({
   onVolumeChange: (volume: number) => void;
 }) {
   return (
-    <div className="shrink-0 border-t border-slate-200 bg-slate-950/55 px-4 py-3 backdrop-blur-md">
+    <div className="shrink-0 border-t border-divider bg-surface px-4 py-3">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={onTogglePlayback}
           title={isPlaying ? 'Pause' : 'Play'}
           aria-label={isPlaying ? 'Pause' : 'Play'}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent hover:bg-accent-hover"
         >
           {isBuffering ? <Loader2 size={16} className="animate-spin" /> : isPlaying ? <Pause size={16} /> : <Play size={16} />}
         </button>
@@ -249,7 +249,7 @@ export function AudioTransport({
           onClick={onToggleMute}
           title={isMuted ? 'Unmute' : 'Mute'}
           aria-label={isMuted ? 'Unmute' : 'Mute'}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-slate-300 hover:text-emerald-300"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-slate-300 hover:text-accent"
         >
           {isMuted || volume === 0 ? <VolumeX size={17} /> : <Volume2 size={17} />}
         </button>

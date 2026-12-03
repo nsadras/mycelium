@@ -35,14 +35,14 @@ export default function AgentContextPanel({ onClose, sessions = [] }: { onClose:
     catch { setCopyStatus('Select and copy the context below.'); }
   }
 
-  return <section className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4" aria-label="Agent context">
+  return <section className="space-y-3 rounded-xl border border-accent/20 bg-accent/5 p-4" aria-label="Agent context">
     <h2 className="text-sm font-bold">Restore agent context</h2>
     <p className="text-xs text-slate-500">Preview and copy cited memory for a new or resumed conversation. Describe the task to retrieve relevant evidence, or leave it blank for startup context.</p>
     <form onSubmit={preview} className="space-y-3">
       <label htmlFor="context-query" className="block text-xs font-semibold">Task or question (optional)</label>
       <textarea id="context-query" value={query} disabled={busy} maxLength={16000} rows={2}
         onChange={event => { setQuery(event.target.value); setContext(''); }}
-        className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-accent" />
       <div className="flex flex-wrap items-center gap-3">
         <label htmlFor="context-session" className="text-xs font-semibold">Pins for</label>
         <select id="context-session" value={session} disabled={busy} onChange={event => { setSession(event.target.value); setContext(''); }}
@@ -55,7 +55,7 @@ export default function AgentContextPanel({ onClose, sessions = [] }: { onClose:
           onChange={event => { setBudget(Number(event.target.value)); setContext(''); }}
           className="w-28 rounded-lg border border-slate-200 bg-white p-2 text-sm" />
         <span className="text-xs text-slate-500">tokens</span>
-        <button type="submit" disabled={busy} className="flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={busy} className="flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-50">
           {busy && <Loader2 size={14} className="animate-spin" />}{busy ? 'Retrieving…' : 'Preview context'}
         </button>
         <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold">Close</button>

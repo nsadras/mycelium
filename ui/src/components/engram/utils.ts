@@ -15,7 +15,7 @@ export function formatTime(seconds: number) {
 }
 
 export function statusTone(status: EngramMeeting['status']) {
-  if (status === 'completed') return 'bg-emerald-500/15 text-emerald-200 border-emerald-500/25';
+  if (status === 'completed') return 'bg-accent/15 text-accent border-accent/25';
   if (status === 'failed') return 'bg-rose-500/15 text-rose-200 border-rose-500/25';
   if (status === 'reviewing') return 'bg-violet-500/15 text-violet-100 border-violet-500/25';
   if (status === 'ready') return 'bg-sky-500/15 text-sky-100 border-sky-500/25';

@@ -47,7 +47,7 @@ it('only clears the submitted draft after successful enqueue', async () => {
 
 it('pauses and manually runs routines through the same application API', async () => {
   const user = userEvent.setup(); render(<Myco />); await screen.findByText('Your first brief');
-  await user.click(screen.getByRole('button', { name: 'Routines & Google' }));
+  await user.click(screen.getByRole('button', { name: 'Routines' }));
   await user.click(screen.getByRole('button', { name: 'Pause' }));
   expect(api.patch).toHaveBeenCalledWith('/myco/routines/daily', { enabled: false });
   await user.click(screen.getByRole('button', { name: 'Run now' }));
@@ -56,7 +56,7 @@ it('pauses and manually runs routines through the same application API', async (
 
 it('does not create a daily brief until its schedule is supplied', async () => {
   const user = userEvent.setup(); render(<Myco />); await screen.findByText('Your first brief');
-  await user.click(screen.getByRole('button', { name: 'Routines & Google' }));
+  await user.click(screen.getByRole('button', { name: 'Routines' }));
   await user.click(screen.getByRole('button', { name: 'Daily brief' }));
   expect(api.post).not.toHaveBeenCalled();
   const time = screen.getByLabelText('Time') as HTMLInputElement;
@@ -64,4 +64,18 @@ it('does not create a daily brief until its schedule is supplied', async () => {
   await user.type(time, '08:30');
   await user.click(screen.getByRole('button', { name: 'Save routine' }));
   await waitFor(() => expect(api.post).toHaveBeenCalledWith('/myco/routines', expect.objectContaining({ name: 'Daily brief', sources: ['gmail', 'calendar'], schedule: expect.objectContaining({ hour: 8, minute: 30 }) })));
+});
+
+it('keeps Google connections separate from routines without losing the conversation draft', async () => {
+  const user = userEvent.setup(); render(<Myco />); await screen.findByText('Your first brief');
+  await user.type(screen.getByRole('textbox', { name: 'Message Myco' }), 'Keep this draft');
+  await user.click(screen.getByRole('button', { name: 'Routines' }));
+  expect(screen.getByRole('button', { name: 'Run now' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Connect Google' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Settings' }));
+  expect(screen.getByRole('button', { name: 'Connect Google' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Run now' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Close settings' }));
+  expect((screen.getByRole('textbox', { name: 'Message Myco' }) as HTMLTextAreaElement).value).toBe('Keep this draft');
+  expect(api.post).not.toHaveBeenCalled();
 });

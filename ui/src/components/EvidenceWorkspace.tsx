@@ -15,11 +15,12 @@ export default function EvidenceWorkspace({ workspace }: { workspace: NonNullabl
   }, [workspace]);
 
   return (
-    <div className="mb-3 border-b border-slate-200 pb-2 text-xs">
+    <div className="mb-4 text-xs">
       <button
         type="button"
         onClick={() => setOpen(value => !value)}
-        className="flex w-full items-center gap-2 rounded-md bg-white px-2 py-1.5 text-left ring-1 ring-slate-200"
+        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-raised"
+        aria-expanded={open}
         title="Show the evidence accumulated while answering"
       >
         {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -30,7 +31,7 @@ export default function EvidenceWorkspace({ workspace }: { workspace: NonNullabl
         </span>
       </button>
       {open && (
-        <div className="mt-1.5 max-h-96 space-y-3 overflow-auto rounded-md bg-white p-3 ring-1 ring-slate-200">
+        <div className="mt-1.5 max-h-96 space-y-3 overflow-auto rounded-md bg-workspace p-3">
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">
             <span>{workspace.remaining_searches} searches remaining</span>
             <span>{workspace.remaining_evidence_tokens} evidence tokens remaining</span>
@@ -43,13 +44,13 @@ export default function EvidenceWorkspace({ workspace }: { workspace: NonNullabl
               <div className="mb-1 font-semibold uppercase tracking-wide text-slate-400">Operations</div>
               <div className="space-y-1">
                 {workspace.operations.map(operation => (
-                  <div key={operation.sequence} className="rounded border border-slate-100 px-2 py-1.5">
+                  <div key={operation.sequence} className="rounded bg-surface px-2 py-1.5">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-[10px] text-slate-400">#{operation.sequence}</span>
                       <span className="font-semibold text-slate-700">{operation.tool_name}</span>
                       <span className={cn(
                         "ml-auto rounded px-1.5 py-0.5 text-[10px] font-semibold",
-                        operation.status === 'complete' ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
+                        operation.status === 'complete' ? "bg-accent/10 text-accent" : "bg-rose-50 text-rose-700"
                       )}>
                         {operation.status}
                       </span>
@@ -71,13 +72,13 @@ export default function EvidenceWorkspace({ workspace }: { workspace: NonNullabl
               <div className="mb-1 font-semibold uppercase tracking-wide text-slate-400">Records</div>
               <div className="space-y-2">
                 {groupedRecords.map(([subject, records]) => (
-                  <div key={subject} className="rounded border border-slate-100 p-2">
+                  <div key={subject} className="rounded bg-surface p-2">
                     <div className="mb-1 font-semibold text-slate-700">{subject}</div>
                     <div className="space-y-1.5">
                       {records.map(record => (
                         <div key={record.record_id}>
                           <div className="text-slate-700">{record.statement}</div>
-                          {Boolean(record.pin_ids?.length) && <div className="text-[10px] font-semibold text-indigo-700">Pinned for this context</div>}
+                          {Boolean(record.pin_ids?.length) && <div className="text-[10px] font-semibold text-accent">Pinned for this context</div>}
                           {record.subjects?.map(subject => (
                             <div key={`${subject.entity_id}:${subject.role}`} className="text-[10px] text-slate-500">
                               {subject.name} · {subject.role}{subject.aliases.length > 0 && ` · also known as ${subject.aliases.join(', ')}`}
@@ -98,7 +99,7 @@ export default function EvidenceWorkspace({ workspace }: { workspace: NonNullabl
               <div className="mb-1 font-semibold uppercase tracking-wide text-slate-400">Inspected sources</div>
               <div className="space-y-2">
                 {workspace.evidence.sources.map(source => (
-                  <div key={source.source_id} className="rounded border border-slate-100 p-2">
+                  <div key={source.source_id} className="rounded bg-surface p-2">
                     <div className="mb-1 flex gap-2 text-[10px] text-slate-400">
                       <span className="font-mono">{source.source_id}</span>
                       <span>{source.conversation_time}</span>

@@ -14,143 +14,114 @@ interface Spore {
   pulsePhase: number;
 }
 
+// Place inside a positioned, isolated panel so the canvas stays behind its content.
 export default function SporeBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mouseRef = useRef({ x: -1000, y: -1000 });
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const panel = canvas.parentElement;
+    if (!ctx || !panel) return;
 
-    let animationFrameId: number;
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0;
+    let previousTime = 0;
+    let width = 0;
+    let height = 0;
+    let spores: Spore[] = [];
+    let mouse = { x: -1000, y: -1000 };
 
-    // Track resize
-    const handleResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+    const moveMouse = (event: MouseEvent) => {
+      const bounds = canvas.getBoundingClientRect();
+      mouse = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
     };
-    window.addEventListener('resize', handleResize);
+    const leaveMouse = () => { mouse = { x: -1000, y: -1000 }; };
+    panel.addEventListener('mousemove', moveMouse);
+    panel.addEventListener('mouseleave', leaveMouse);
 
-    // Track mouse
-    const handleMouseMove = (e: MouseEvent) => {
-      mouseRef.current = { x: e.clientX, y: e.clientY };
-    };
-    const handleMouseLeave = () => {
-      mouseRef.current = { x: -1000, y: -1000 };
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseleave', handleMouseLeave);
-
-    // Initialize spores (increased density cap from 65 to 95 and divisor from 22000 to 14000)
-    const sporesCount = Math.min(95, Math.floor((width * height) / 14000));
-    const spores: Spore[] = [];
-
-    for (let i = 0; i < sporesCount; i++) {
-      // Random drift velocities (very slow, organic)
-      const baseVx = (Math.random() - 0.5) * 0.28;
-      const baseVy = (Math.random() - 0.5) * 0.28;
-      
-      // Alternate colors between bioluminescent green and spore lavender
-      const isGreen = Math.random() < 0.72;
-      const color = isGreen ? '16, 185, 129' : '192, 132, 252'; // Emerald or Soft Lavender
-
-      spores.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: baseVx,
-        vy: baseVy,
-        baseVx,
-        baseVy,
-        radius: Math.random() * 1.8 + 1.2, // 1.2px to 3.0px
-        color,
-        alpha: Math.random() * 0.35 + 0.15, // 0.15 to 0.50 opacity
-        pulseSpeed: Math.random() * 0.015 + 0.005,
-        pulsePhase: Math.random() * Math.PI * 2,
-      });
-    }
-
-    // Animation loop
-    const animate = () => {
+    const draw = (time: number) => {
+      const elapsed = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
+      const steps = elapsed * 60;
+      const friction = Math.pow(0.94, steps);
+      previousTime = time;
       ctx.clearRect(0, 0, width, height);
-
-      const mouse = mouseRef.current;
-
-      for (let i = 0; i < spores.length; i++) {
-        const p = spores[i];
-
-        // 1. Slow organic pulsing alpha
-        p.pulsePhase += p.pulseSpeed;
-        const currentAlpha = p.alpha + Math.sin(p.pulsePhase) * 0.08;
-        const clampedAlpha = Math.max(0.08, Math.min(0.65, currentAlpha));
-
-        // 2. Physics & Repulsion calculations
-        const dx = p.x - mouse.x;
-        const dy = p.y - mouse.y;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist < 160) {
-          // Calculate push force (stronger closer to mouse)
-          const force = (160 - dist) / 160;
+      for (const spore of spores) {
+        const dx = spore.x - mouse.x;
+        const dy = spore.y - mouse.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance < 160) {
+          const force = (160 - distance) / 160;
           const angle = Math.atan2(dy, dx);
-          
-          // Add acceleration
-          p.vx += Math.cos(angle) * force * 0.65;
-          p.vy += Math.sin(angle) * force * 0.65;
+          spore.vx += Math.cos(angle) * force * 0.65 * steps;
+          spore.vy += Math.sin(angle) * force * 0.65 * steps;
         }
+        spore.vx *= friction;
+        spore.vy *= friction;
+        spore.vx += (spore.baseVx - spore.vx) * (1 - friction);
+        spore.vy += (spore.baseVy - spore.vy) * (1 - friction);
+        spore.x += spore.vx * steps;
+        spore.y += spore.vy * steps;
+        spore.pulsePhase += spore.pulseSpeed * steps;
+        if (spore.x < -10) spore.x = width + 10;
+        else if (spore.x > width + 10) spore.x = -10;
+        if (spore.y < -10) spore.y = height + 10;
+        else if (spore.y > height + 10) spore.y = -10;
 
-        // Apply friction to dampen repulsion
-        p.vx *= 0.94;
-        p.vy *= 0.94;
-
-        // Restore natural base drift slowly over time
-        p.vx += (p.baseVx - p.vx) * 0.06;
-        p.vy += (p.baseVy - p.vy) * 0.06;
-
-        // Move particle
-        p.x += p.vx;
-        p.y += p.vy;
-
-        // Screen boundary wrap-around
-        if (p.x < -10) p.x = width + 10;
-        else if (p.x > width + 10) p.x = -10;
-
-        if (p.y < -10) p.y = height + 10;
-        else if (p.y > height + 10) p.y = -10;
-
-        // 3. Render Spore with soft bioluminescent glow
+        const alpha = Math.max(0.08, Math.min(0.65, spore.alpha + Math.sin(spore.pulsePhase) * 0.08));
+        ctx.fillStyle = `rgba(${spore.color}, ${alpha})`;
+        ctx.shadowColor = ctx.fillStyle;
         ctx.shadowBlur = 7;
-        ctx.shadowColor = `rgba(${p.color}, ${clampedAlpha})`;
-        ctx.fillStyle = `rgba(${p.color}, ${clampedAlpha})`;
-        
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.arc(spore.x, spore.y, spore.radius, 0, Math.PI * 2);
         ctx.fill();
       }
-
-      ctx.shadowBlur = 0; // Reset shadow for next frame drawing operations
-      animationFrameId = requestAnimationFrame(animate);
+      if (!reducedMotion.matches) frame = requestAnimationFrame(draw);
     };
 
-    animate();
+    const resize = () => {
+      cancelAnimationFrame(frame);
+      const bounds = canvas.getBoundingClientRect();
+      width = bounds.width;
+      height = bounds.height;
+      const scale = window.devicePixelRatio;
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      spores = Array.from({ length: Math.min(95, Math.floor(width * height / 14000)) }, () => {
+        const baseVx = (Math.random() - 0.5) * 0.28;
+        const baseVy = (Math.random() - 0.5) * 0.28;
+        return {
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: baseVx,
+          vy: baseVy,
+          baseVx,
+          baseVy,
+          radius: Math.random() * 1.8 + 1.2,
+          color: Math.random() < 0.72 ? '16, 185, 129' : '192, 132, 252',
+          alpha: Math.random() * 0.35 + 0.15,
+          pulseSpeed: Math.random() * 0.015 + 0.005,
+          pulsePhase: Math.random() * Math.PI * 2,
+        };
+      });
+      previousTime = 0;
+      draw(performance.now());
+    };
 
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    reducedMotion.addEventListener('change', resize);
+    resize();
     return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      reducedMotion.removeEventListener('change', resize);
+      panel.removeEventListener('mousemove', moveMouse);
+      panel.removeEventListener('mouseleave', leaveMouse);
     };
   }, []);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      className="fixed inset-0 w-full h-full pointer-events-none z-30"
-      style={{ display: 'block' }}
-    />
-  );
+  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 h-full w-full rounded-[inherit]" />;
 }

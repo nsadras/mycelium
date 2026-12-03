@@ -37,9 +37,9 @@ export default function MycoAvatar({ activity }: AvatarProps) {
           <stop offset="100%" stopColor="#cfc9af" stopOpacity="0.2" />
         </linearGradient>
         <radialGradient id="dreamGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#10b981" stopOpacity="0.7" />
-          <stop offset="60%" stopColor="#10b981" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.7" />
+          <stop offset="60%" stopColor="var(--color-accent)" stopOpacity="0.25" />
+          <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -416,7 +416,7 @@ export default function MycoAvatar({ activity }: AvatarProps) {
             <path d="M 54,96 C 38,96 34,102 34,108 C 34,115 40,116 54,112 Z" fill="url(#bodyGrad)" />
             
             {/* Magnifying Glass Lens overlay (slightly blue/mint transparent) */}
-            <circle cx="91.5" cy="94.5" r="11.5" fill="#10b981" fillOpacity="0.12" />
+            <circle cx="91.5" cy="94.5" r="11.5" fill="var(--color-accent)" fillOpacity="0.12" />
             {/* Golden Frame */}
             <circle cx="91.5" cy="94.5" r="11.5" fill="none" stroke="#fbbf24" strokeWidth="2.2" />
             {/* Handle tilted down-right */}

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Compass, X } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -7,118 +8,114 @@ function cn(...inputs: ClassValue[]) {
 }
 
 interface PromptNavigatorProps {
-  userPrompts: Array<{ content: string; originalIndex: number }>;
-  activePromptIndex: number | null;
-  onJumpToPrompt: (originalIndex: number) => void;
-  isMobileView?: boolean;
-  onCloseMobile?: () => void;
+  entries: Array<{ id: string; content: string }>;
+  scrollRef: RefObject<HTMLDivElement | null>;
+  onJump?: () => void;
 }
 
-export default function PromptNavigator({
-  userPrompts,
-  activePromptIndex,
-  onJumpToPrompt,
-  isMobileView = false,
-  onCloseMobile,
-}: PromptNavigatorProps) {
+export default function PromptNavigator({ entries, scrollRef, onJump }: PromptNavigatorProps) {
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const showExpanded = mobileOpen || isHovered || isFocused;
 
-  const getPromptSnippet = (content: string) => {
-    const maxLength = 35;
-    const cleaned = content.replace(/[\n\r]+/g, ' ').trim();
-    if (cleaned.length <= maxLength) return cleaned;
-    return cleaned.slice(0, maxLength).trim() + '...';
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const updateActive = () => {
+      const top = container.getBoundingClientRect().top + container.clientHeight / 3;
+      let current: string | null = entries[0]?.id ?? null;
+      for (const entry of entries) {
+        const target = document.getElementById(entry.id);
+        if (target && target.getBoundingClientRect().top <= top) current = entry.id;
+      }
+      if (container.scrollHeight - container.scrollTop - container.clientHeight <= 1) {
+        current = entries.at(-1)?.id ?? null;
+      }
+      setActiveId(current);
+    };
+    const frame = requestAnimationFrame(updateActive);
+    container.addEventListener('scroll', updateActive, { passive: true });
+    window.addEventListener('resize', updateActive);
+    return () => {
+      cancelAnimationFrame(frame);
+      container.removeEventListener('scroll', updateActive);
+      window.removeEventListener('resize', updateActive);
+    };
+  }, [entries, scrollRef]);
+
+  useEffect(() => {
+    const list = listRef.current;
+    const active = list?.querySelector('[aria-current="location"]');
+    if (!list || !active) return;
+    const bounds = list.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop += item.top - bounds.top;
+    else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
+  }, [activeId, mobileOpen]);
+
+  const closeMobile = () => {
+    setMobileOpen(false);
+    triggerRef.current?.focus();
   };
 
-  const showExpanded = isMobileView || isHovered;
-
-  return (
-    <>
-      {/* Mobile Overlay Backdrop */}
-      {isMobileView && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden"
-          onClick={onCloseMobile}
-        />
+  return <>
+    <button
+      ref={triggerRef}
+      type="button"
+      onClick={() => setMobileOpen(true)}
+      aria-label="Open thread navigation"
+      aria-expanded={mobileOpen}
+      className="absolute bottom-3 right-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-divider bg-surface text-accent shadow-sm md:hidden"
+    ><Compass size={20} /></button>
+    {mobileOpen && <div className="fixed inset-0 z-30 bg-black/60 md:hidden" onClick={closeMobile} />}
+    <nav
+      aria-label="Thread navigation"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={event => setIsFocused(event.target.matches(':focus-visible'))}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setIsFocused(false); }}
+      onKeyDown={event => { if (event.key === 'Escape' && mobileOpen) closeMobile(); }}
+      className={cn(
+        'absolute left-2 top-1/2 z-40 max-h-[calc(100%-1rem)] max-w-[calc(100%-1rem)] -translate-y-1/2 flex-col rounded-xl border p-1 transition-[width,background-color,box-shadow] duration-200',
+        mobileOpen ? 'flex' : 'hidden md:flex',
+        showExpanded ? 'w-72 border-divider bg-surface shadow-lg' : 'w-12 border-transparent bg-transparent',
       )}
-
-      <div
-        onMouseEnter={() => !isMobileView && setIsHovered(true)}
-        onMouseLeave={() => !isMobileView && setIsHovered(false)}
-        className={cn(
-          "transition-all duration-300 ease-in-out py-3 px-2 rounded-xl border select-none",
-          // Desktop styles: transitions width and background on hover
-          "md:absolute md:right-4 md:top-1/2 md:-translate-y-1/2 md:z-30 md:flex md:flex-col md:items-end md:w-10 md:bg-transparent md:border-transparent",
-          isHovered && "md:w-72 md:bg-slate-900/90 md:border-[rgba(16,185,129,0.2)] md:shadow-2xl",
-          // Mobile overlay drawer styles: fixed centered/right card
-          isMobileView
-            ? "fixed right-4 top-1/2 -translate-y-1/2 w-72 bg-slate-900/95 border-[rgba(16,185,129,0.2)] shadow-2xl z-40 flex flex-col"
-            : "hidden md:flex"
-        )}
-        style={{
-          boxShadow: showExpanded ? "0 8px 32px 0 rgba(0, 0, 0, 0.45), 0 0 15px rgba(16, 185, 129, 0.1)" : "none"
-        }}
-      >
-        {/* Title block when expanded */}
-        <div
-          className={cn(
-            "w-full text-left mb-3 px-2 transition-opacity duration-200 overflow-hidden whitespace-nowrap",
-            showExpanded ? "opacity-100 h-auto" : "opacity-0 h-0 pointer-events-none"
-          )}
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-            Thread Navigation
-          </span>
-        </div>
-
-        {/* Stack of Bars Container */}
-        <div
-          className="w-full flex flex-col space-y-1 overflow-y-auto overflow-x-hidden pr-1"
-          style={{
-            maxHeight: '320px', // Capped at exactly 10 items
-          }}
-        >
-          {userPrompts.map((prompt) => {
-            const isActive = activePromptIndex === prompt.originalIndex;
-            const snippet = getPromptSnippet(prompt.content);
-            
-            return (
-              <button
-                key={prompt.originalIndex}
-                onClick={() => onJumpToPrompt(prompt.originalIndex)}
-                className={cn(
-                  "h-8 w-full flex items-center justify-end gap-3 rounded-md transition-all duration-200 hover:bg-emerald-500/10 group px-2 text-left cursor-pointer border-none outline-none",
-                  isActive && "bg-emerald-500/5"
-                )}
-              >
-                {/* Prompt snippet visible when expanded */}
-                <span
-                  className={cn(
-                    "text-xs font-medium text-right flex-1 transition-all duration-200 truncate select-none",
-                    isActive
-                      ? "text-emerald-400 font-bold"
-                      : "text-slate-400 group-hover:text-white",
-                    showExpanded ? "opacity-100 max-w-[200px]" : "opacity-0 max-w-0 pointer-events-none"
-                  )}
-                >
-                  {snippet}
-                </span>
-
-                {/* The horizontal bar itself */}
-                <div
-                  className={cn(
-                    "h-1 rounded transition-all duration-200 shrink-0",
-                    isActive
-                      ? "w-6 bg-emerald-400 shadow-[0_0_8px_#34d399]"
-                      : "w-4 bg-slate-600 group-hover:bg-emerald-500/60 group-hover:w-5"
-                  )}
-                  title={!showExpanded ? snippet : undefined}
-                />
-              </button>
-            );
-          })}
-        </div>
+    >
+      {mobileOpen && <div className="flex shrink-0 items-center justify-between px-2 py-1 md:hidden">
+        <span className="text-xs font-semibold text-accent">Thread navigation</span>
+        <button type="button" onClick={closeMobile} aria-label="Close thread navigation" className="rounded p-1 text-slate-400 hover:text-white"><X size={16} /></button>
+      </div>}
+      <div ref={listRef} className="flex max-h-80 min-h-0 flex-col gap-1 overflow-y-auto overflow-x-hidden">
+        {entries.map((entry, index) => {
+          const isActive = activeId === entry.id;
+          const snippet = entry.content.replace(/[\n\r]+/g, ' ').trim();
+          return <button
+            key={entry.id}
+            type="button"
+            aria-label={`Jump to message ${index + 1}: ${snippet.slice(0, 120)}`}
+            aria-current={isActive ? 'location' : undefined}
+            title={snippet.slice(0, 240)}
+            onClick={() => {
+              const target = document.getElementById(entry.id);
+              if (!target) return;
+              onJump?.();
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              setActiveId(entry.id);
+              if (mobileOpen) closeMobile();
+            }}
+            className="group flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 rounded-md text-left hover:bg-accent/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          >
+            <span className="flex w-8 shrink-0 justify-center" aria-hidden="true">
+              <span className={cn('h-1 shrink-0 rounded transition-all duration-200', isActive ? 'w-6 bg-accent' : 'w-4 bg-slate-500 group-hover:w-5 group-hover:bg-accent/60')} />
+            </span>
+            {showExpanded && <span className={cn('min-w-0 truncate pr-2 text-xs', isActive ? 'font-semibold text-accent' : 'text-slate-400 group-hover:text-white')}>{snippet}</span>}
+          </button>;
+        })}
       </div>
-    </>
-  );
+    </nav>
+  </>;
 }

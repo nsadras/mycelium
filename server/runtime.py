@@ -20,6 +20,24 @@ _engram: EngramService | None = None
 _dream_lock: asyncio.Lock | None = None
 _meta_lock: asyncio.Lock | None = None
 _session_locks: dict[str, asyncio.Lock] = {}
+_execution_gate = None
+_myco_service = None
+
+
+def get_execution_gate():
+    global _execution_gate
+    from myco.execution import ExecutionGate
+    if _execution_gate is None:
+        _execution_gate = ExecutionGate()
+    return _execution_gate
+
+
+def get_myco():
+    global _myco_service
+    from myco.service import MycoService
+    if _myco_service is None:
+        _myco_service = MycoService(get_mem(), get_execution_gate())
+    return _myco_service
 
 
 def utc_now() -> datetime:
@@ -225,6 +243,9 @@ async def capture_saved_turns(session_id: str) -> None:
     The transcript is the durable retry input; the cursor advances only after
     all source writes for the turn succeed. Stable keys make replay safe.
     """
+    if session_id == "myco":
+        await get_myco().capture_pending()
+        return
     async with get_meta_lock():
         meta = {session_id: get_sessions().get(session_id)}
         record = ensure_session_record(meta[session_id], session_id)
@@ -300,7 +321,7 @@ def _dream_report_response(report) -> dict[str, Any]:
 
 
 async def run_consolidation() -> dict[str, Any]:
-    async with _get_dream_lock():
+    async with get_execution_gate().enter(), _get_dream_lock():
         for session_id in get_sessions().summaries():
             async with get_session_lock(session_id):
                 await capture_saved_turns(session_id)
@@ -349,6 +370,11 @@ def clear_memory_store() -> dict[str, int]:
                 message.pop("source_id", None)
             get_sessions().save(session_id, record)
             counts["sessions_reset"] += 1
+        for identifier in mem.db.ids("myco-runs"):
+            run = mem.db.get("myco-runs", identifier)
+            if run["trigger"] == "interactive" and run["status"] == "succeeded":
+                run["capture_status"] = "pending"
+                mem.db.put("myco-runs", identifier, run)
         mem.wiki.save_index("# Wiki Index\n\n_last updated: never_\n\n## Pages\n")
         mem._ensure_user_profile()
     mem.retriever.claim_index._revision = None

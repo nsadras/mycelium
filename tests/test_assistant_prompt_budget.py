@@ -1,7 +1,7 @@
 from mycelium.budget import count_message_tokens
 from dataclasses import replace
 from mycelium.operations import EvidenceRecord, MemoryEvidence
-from server.api.sessions import build_chat_prompt
+from myco.runner import build_chat_prompt
 
 
 def evidence_for(statement: str) -> MemoryEvidence:

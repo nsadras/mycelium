@@ -165,6 +165,81 @@ source retraction in **Memory** for that.
 See [meeting processing configuration](DESIGN.md#engram-meeting-pipeline) for
 CPU/GPU settings, model options, and recovery details.
 
+### Myco: conversation and scheduled routines
+
+Open **Myco** for one persistent conversation with your personal assistant.
+Ordinary chats remain under **Chat**. Myco can use recent updates from all your
+conversations, relevant built memory, and current Google information. Its
+suggested priorities are conversational lists that you can correct by replying.
+
+Under **Routines & Google**, choose **Daily brief**, select a time and timezone,
+and save. The preset is a normal routine: you can edit its instruction, pause it,
+delete it, or use **Run now**. You can also ask Myco to schedule a routine in chat,
+providing the time and timezone. No schedules are installed automatically.
+Schedules support a one-time timestamp or selected weekdays at a local time.
+Every routine posts into the same Myco conversation.
+
+Each routine declares which sources to refresh. The daily-brief preset selects
+Gmail and Google Calendar. Before generation, the harness searches the last two
+days of mail for starred or important messages using
+`newer_than:2d {is:starred is:important}`. It reads the newest message from up to
+three matching threads, including replies, and reads
+the first page of upcoming events from each selected calendar. Myco can inspect
+additional results with tools. Other routines can use conversation and memory
+alone, or select either Google source.
+
+The backend must be running for routines to execute. After downtime, Myco runs
+the latest missed occurrence instead of replaying each missed day. Interrupted
+or failed attempts are shown in the conversation/run history and require an
+explicit rerun. Chat takes priority over queued routines; active model work and
+manual memory builds finish before the next operation starts.
+
+#### Connect Gmail and Google Calendar
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a
+   personal project, enable the Gmail and Google Calendar APIs, and configure
+   the OAuth consent screen. Add your account as a test user when using testing
+   mode.
+2. Create an OAuth client of type **Desktop app** and download its JSON file.
+   Keep this file outside the repository and memory export directories.
+3. Set its absolute path in the project-root `.env`:
+
+   ```dotenv
+   MYCO_GOOGLE_CLIENT_FILE=/absolute/path/to/google-desktop-client.json
+   ```
+
+4. Restart the backend, open **Myco → Routines & Google → Connect Google**, and
+   grant the read-only access. The browser returns to
+   `http://127.0.0.1:8000/api/myco/google/callback`; complete this setup on the
+   machine running the backend, or with its loopback port forwarded locally.
+5. Use **Choose calendars** to select the calendars Myco may read. The primary
+   calendar is selected initially.
+
+Myco supports one Google account per memory store. It requests Gmail read access,
+calendar event read access, and calendar-list read access. It does not send mail
+or edit events. OAuth refresh tokens are stored with restricted file permissions
+under `$XDG_CONFIG_HOME/myco/<store-hash>/google.json` (default:
+`~/.config/myco/<store-hash>/google.json`), outside memory snapshots. If Google
+expires or revokes access, use **Reconnect Google**. Google authorization and
+verification requirements apply when distributing an application to other users;
+see [desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app).
+
+Google data is fetched for a routine's declared inputs and whenever Myco reads it;
+there is no background mailbox mirror.
+Consulted message excerpts and calendar records are captured with their original
+source references. **Build Memory remains manual.** Fresh tool results and recent
+conversations can inform a brief before consolidation. Disconnect removes local
+credentials and attempts to revoke access; already captured evidence stays in
+memory until you retract it using the memory controls.
+
+Myco reads email text and calendar records, with pagination for larger results;
+thread reads start with the newest reply and can inspect earlier messages.
+Attachments are not read. Calendar descriptions may be shortened, with truncation
+marked in the tool result. A brief can miss relevant information or make an
+incorrect inference. Inspect its sources and correct it in the conversation.
+Coverage gaps and failed reads are shown rather than treated as an empty inbox
+or calendar.
+
 ### Optional web search
 
 To enable the assistant's Ollama web search and fetch tools, add an API key to

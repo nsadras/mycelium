@@ -384,6 +384,84 @@ select their own model names, so align them with your installed models before us
 
 ## Memory operations
 
+### Myco application runtime
+
+`myco/` owns the personal assistant's shared response runner, routines, queue,
+Google tools, and conversation continuity. Ordinary chat uses the same generation
+runner. The existing memory library retains ownership of capture, retrieval,
+and consolidation; Myco calls those public operations without embedding scheduling
+inside the memory pipeline.
+
+The FastAPI lifespan starts a 30-second scheduler and a work queue. A shared
+execution gate serializes chat generation and Build Memory, prioritizing pending
+interactive work over routines. Shutting down cancels Myco workers before closing
+the database. No additional process or OS service is installed.
+
+The singleton `myco` session uses existing message storage and is excluded from
+ordinary session APIs. `myco-routines` and `myco-runs` are application collections
+in the same SQLite database; they are not memory claims. Scheduled occurrence IDs
+combine the routine ID and UTC due timestamp. Publishing an assistant message,
+marking its run successful, and updating that routine's context cutoff happen in
+one transaction. Failed/interrupted runs do not advance the successful cutoff.
+Schedule edits cancel queued old work; running work finishes. DST repeats run once,
+and a nonexistent scheduled minute advances to the first valid local minute.
+
+Each routine reads its own previous successful output and newer conversation
+updates across all chats. Routine outputs are derived context, not fresh user
+evidence. Interactive turns also see past brief outputs so the user can discuss
+and revise them in chat. Routine context uses its schedule's local date and time.
+Raw conversational updates remain available before consolidation.
+Bounded context includes the newest messages; `conversation_read` can page through
+omitted messages. Remaining coverage gaps are recorded in the response. Google
+reads use current API results; calendar reads default to the next seven days from
+the run's start, with explicit ISO timestamps available for other ranges.
+
+Routines declare `sources` (`gmail`, `calendar`, or neither). The harness fetches
+those inputs before generation: a two-day Gmail search for starred or important
+messages and the latest message from up to three matching threads, including
+replies, plus one events page per selected calendar. This bounded starting
+snapshot consumes the same evidence budget as model-initiated reads and is recorded
+in the same tool trace. It ensures fresh data reaches the model even when the model
+answers without calling tools. Further investigation stays model-directed. This
+adds no inference call and makes source selection explicit in the routine editor.
+
+The model receives separate Myco instructions and read tools. Interactive turns
+also expose `routine_manage`; scheduled/manual routine executions cannot change
+schedules. Google tools use fixed read-only API endpoints, bounded results, and
+stable evidence keys based on account, provider identity, and consulted content.
+Pagination metadata is excluded from source identity. Captured evidence keeps
+source authorship and timestamps. Scheduled briefs remain derived conversation
+artifacts instead of repeatedly being admitted as new memory facts.
+
+New application endpoints live under `/api/myco`: `GET /state`, `POST /messages`,
+`GET /runs/{id}`, routine create/update/delete/enable operations and
+`POST /routines/{id}/run`, plus Google connect/callback/disconnect and calendar
+selection. Message submission and Run now return a persisted run ID with HTTP 202.
+The visible UI polls every five seconds and on focus; it preserves draft text and
+scroll position. Run records expose errors and memory-capture status.
+
+Google desktop authorization uses PKCE and expiring state. Tokens stay in a
+permission-restricted directory outside the store; callback query strings are
+removed before access logging. Logs and model results never include token endpoint
+response bodies. A user supplies their own Desktop OAuth client configuration.
+
+Verification:
+
+```bash
+uv run pytest -q tests/test_myco.py tests/test_myco_google.py
+MYCO_RUN_INTEGRATION=1 uv run pytest -q -s tests/test_myco_integration.py
+cd ui
+npm test
+npm run build
+```
+
+The opt-in integration test uses the configured local model and temporary memory,
+with simulated Google responses for two mornings. It saves both briefs for semantic
+review of changed events, replies, and completed work; it never contacts a real
+Google account. OAuth and connector behavior are covered with mocked HTTP tests.
+
+### Explicit builds
+
 The backend does not schedule memory builds. POST /api/memory/build captures any pending saved turns and invokes
 the library's explicit consolidate operation. GET /api/memory/build/status exposes pending-source and statement
 counts, not age or size readiness thresholds. Flush and run-if-ready endpoints have been removed.

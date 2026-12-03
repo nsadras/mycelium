@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Menu, History } from 'lucide-react';
 import api, { type Session } from './lib/api';
 import Chat from './components/Chat';
+import Myco from './components/Myco';
 import Engram from './components/Engram';
 import MemoryInspector from './components/MemoryInspector';
 import WikiExplorer from './components/WikiExplorer';
@@ -25,7 +26,7 @@ function isMemoryActivity(activity: AssistantActivity) {
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState<'chat' | 'engram' | 'memory' | 'wiki' | 'logs'>('chat');
+  const [activeTab, setActiveTab] = useState<'chat' | 'myco' | 'engram' | 'memory' | 'wiki' | 'logs'>('chat');
   const [sessions, setSessions] = useState<Session[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [runningMemoryOperation, setRunningMemoryOperation] = useState<string | null>(null);
@@ -35,7 +36,7 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sessionsOpen, setSessionsOpen] = useState(false);
 
-  const selectPrimaryTab = (tab: 'chat' | 'engram' | 'memory' | 'wiki' | 'logs') => {
+  const selectPrimaryTab = (tab: 'chat' | 'myco' | 'engram' | 'memory' | 'wiki' | 'logs') => {
     if (tab === 'memory') setMemoryTarget(null);
     setActiveTab(tab);
   };
@@ -181,6 +182,7 @@ function App() {
             onCloseSessionsMobile={() => setSessionsOpen(false)}
           />
         )}
+        {activeTab === 'myco' && <Myco />}
         {activeTab === 'engram' && <Engram setAssistantStatus={setAssistantStatus} />}
         {activeTab === 'memory' && <MemoryInspector refreshKey={memoryRevision} target={memoryTarget} sessions={sessions} />}
         {activeTab === 'wiki' && <WikiExplorer onInspectReview={(proposalId) => { setMemoryTarget({ tab: 'reconsolidation', id: proposalId }); setActiveTab('memory'); }} />}

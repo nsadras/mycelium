@@ -14,7 +14,7 @@ from mycelium.context_selection import AssistantContextSelection, AssistantConte
 from mycelium.operations import MemoryEvidence
 from mycelium.operations import RetrievalError
 from mycelium.memory_tools import MemoryToolset
-from server.api.sessions import build_chat_prompt
+from myco.runner import build_chat_prompt
 from server.api import memory_context, memory_lifecycle
 from tests.lifecycle_support import lifecycle_response
 

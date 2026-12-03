@@ -13,6 +13,7 @@ reasoning_format = "prompt"
 
 [session]
 context_budget_tokens = 32768
+max_tool_rounds = 8
 
 [retrieval]
 embedding_model = "embeddinggemma:latest"

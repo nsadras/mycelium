@@ -1688,6 +1688,7 @@ source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "faster-whisper" },
+    { name = "httpx" },
     { name = "jinja2" },
     { name = "lancedb" },
     { name = "numpy" },
@@ -1724,6 +1725,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.136.1" },
     { name = "faster-whisper", specifier = ">=1.2.1" },
+    { name = "httpx", specifier = ">=0.28" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "lancedb", specifier = ">=0.38.0" },
     { name = "numpy", specifier = ">=2.0" },

@@ -10,8 +10,8 @@ function cn(...inputs: ClassValue[]) {
 }
 
 interface SidebarProps {
-  activeTab: 'chat' | 'engram' | 'memory' | 'wiki' | 'logs';
-  setActiveTab: (tab: 'chat' | 'engram' | 'memory' | 'wiki' | 'logs') => void;
+  activeTab: 'chat' | 'myco' | 'engram' | 'memory' | 'wiki' | 'logs';
+  setActiveTab: (tab: 'chat' | 'myco' | 'engram' | 'memory' | 'wiki' | 'logs') => void;
   onBuildMemory: () => void;
   onMemoryOperation: (
     operation: 'build' | 'clear-memory' | 'rebuild-wiki'
@@ -35,6 +35,7 @@ export default function Sidebar({
   const [memoryExpanded, setMemoryExpanded] = useState(false);
   const showMemory = memoryExpanded || runningMemoryOperation !== null;
   const tabs = [
+    { id: 'myco', label: 'Myco', icon: MessageSquare },
     { id: 'chat', label: 'Chat', icon: MessageSquare },
     { id: 'engram', label: 'Engram', icon: Mic },
     { id: 'memory', label: 'Memory', icon: Database },

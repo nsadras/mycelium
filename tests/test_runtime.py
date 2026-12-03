@@ -17,6 +17,7 @@ from server.runtime import append_tool_event_logs, append_turn, ensure_session_r
 
 @pytest.fixture(autouse=True)
 def reset_runtime_locks(monkeypatch):
+    monkeypatch.setattr(runtime, "_execution_gate", None)
     monkeypatch.setattr(runtime, "_meta_lock", None)
     monkeypatch.setattr(runtime, "_session_locks", {})
 
@@ -325,15 +326,15 @@ async def test_concurrent_chats_in_different_sessions_preserve_both(
             for session_id in ("chat-1", "chat-2")
         },
     )
-    both_started = asyncio.Event()
-    started_count = 0
+    active = 0
+    peak_active = 0
 
     async def call_messages(messages, **_kwargs):
-        nonlocal started_count
-        started_count += 1
-        if started_count == 2:
-            both_started.set()
-        await both_started.wait()
+        nonlocal active, peak_active
+        active += 1
+        peak_active = max(peak_active, active)
+        await asyncio.sleep(0)
+        active -= 1
         request = messages[-1]["content"].split("CURRENT USER REQUEST\n", 1)[-1]
         return SimpleNamespace(
             content=f"Reply to {request}",
@@ -346,6 +347,7 @@ async def test_concurrent_chats_in_different_sessions_preserve_both(
         ),
         llm=SimpleNamespace(call_messages=call_messages),
         config=SimpleNamespace(
+            max_tool_rounds=8,
             context_budget_tokens=32768,
             llm=SimpleNamespace(
                 context_window_tokens=32768,
@@ -371,6 +373,7 @@ async def test_concurrent_chats_in_different_sessions_preserve_both(
     )
 
     saved = read_sessions(runtime)
+    assert peak_active == 1
     assert [message["content"] for message in saved["chat-1"]["transcript"]] == [
         "First",
         "Reply to First",

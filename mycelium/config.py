@@ -60,11 +60,13 @@ class RetrievalConfig:
 @dataclass
 class Config:
     context_budget_tokens: int = 32768
+    max_tool_rounds: int = 8
     llm: LLMConfig = field(default_factory=LLMConfig)
     retrieval: RetrievalConfig = field(default_factory=RetrievalConfig)
 
     def __post_init__(self):
         _positive_integer('context_budget_tokens', self.context_budget_tokens)
+        _positive_integer('max_tool_rounds', self.max_tool_rounds)
 
     def with_overrides(
         self, *, model: str | None = None, url: str | None = None,
@@ -72,6 +74,7 @@ class Config:
     ) -> 'Config':
         """Copy and validate the entire effective configuration before use."""
         return Config(
+            max_tool_rounds=self.max_tool_rounds,
             context_budget_tokens=(self.context_budget_tokens if context_budget_tokens is None
                                    else context_budget_tokens),
             llm=replace(self.llm, model=self.llm.model if model is None else model,

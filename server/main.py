@@ -12,7 +12,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from mycelium.operations import RetrievalError
 from mycelium.budget import ContextBudgetError
 
-from server.api import sessions, memory, engram
+from server.api import sessions, memory, engram, myco
 from server.upload_limits import AudioUploadLimitMiddleware
 from engram.config import EngramConfig
 
@@ -24,9 +24,14 @@ logging.basicConfig(level=logging.INFO)
 @asynccontextmanager
 async def lifespan(app):
     memory = runtime.get_mem()
+    assistant = runtime.get_myco()
+    assistant.start()
     try:
         yield
     finally:
+        await assistant.close()
+        runtime._myco_service = None
+        runtime._execution_gate = None
         memory.close()
         runtime._mem = None
 
@@ -63,7 +68,12 @@ async def same_origin(request, call_next):
             matches = False
         if not matches:
             return JSONResponse({"detail": "Cross-origin requests are not allowed"}, status_code=403)
-    return await call_next(request)
+    try:
+        return await call_next(request)
+    finally:
+        if request.url.path == "/api/myco/google/callback":
+            # Uvicorn's access logger uses the scope after the response completes.
+            request.scope["query_string"] = b""
 
 # Bound the whole multipart body, allowing 64 KiB for title/part headers.
 app.add_middleware(AudioUploadLimitMiddleware,
@@ -73,6 +83,7 @@ app.add_middleware(AudioUploadLimitMiddleware,
 app.include_router(sessions.router, prefix="/api/sessions", tags=["sessions"])
 app.include_router(memory.router, prefix="/api/memory", tags=["memory"])
 app.include_router(engram.router, prefix="/api/engram", tags=["engram"])
+app.include_router(myco.router, prefix="/api/myco", tags=["myco"])
 
 
 ui_dist = Path(__file__).resolve().parents[1] / "ui" / "dist"

@@ -27,7 +27,7 @@ const activityCopy: Record<AssistantActivity, { label: string; detail: string }>
   chat: { label: 'Chat', detail: 'Ready' },
 };
 
-export default function Avatar({ status, activeTab }: { status: AssistantStatus; activeTab?: 'chat' | 'engram' | 'memory' | 'wiki' | 'logs' }) {
+export default function Avatar({ status, activeTab }: { status: AssistantStatus; activeTab?: 'chat' | 'myco' | 'engram' | 'memory' | 'wiki' | 'logs' }) {
   const [selectedAvatarId, setSelectedAvatarId] = useState<string>(() => {
     try {
       return localStorage.getItem('mycellium_avatar') || 'myco';
@@ -171,7 +171,7 @@ export default function Avatar({ status, activeTab }: { status: AssistantStatus;
             title="Click me!"
           >
             <span className="relative w-full h-full flex items-center justify-center">
-              <AvatarComponent activity={clickActivity || (status.activity === 'idle' ? (activeTab || 'chat') : status.activity)} status={status} />
+              <AvatarComponent activity={clickActivity || (status.activity === 'idle' ? (activeTab === 'myco' ? 'chat' : activeTab || 'chat') : status.activity)} status={status} />
             </span>
           </div>
           

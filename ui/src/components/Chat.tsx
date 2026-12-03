@@ -128,7 +128,7 @@ function RetrievalTrace({ trace }: { trace: NonNullable<Message['retrieval_trace
   );
 }
 
-const ChatMessageItem = memo(function ChatMessageItem({ m, id }: { m: Message; id?: string }) {
+export const ChatMessageItem = memo(function ChatMessageItem({ m, id }: { m: Message; id?: string }) {
   return (
     <div id={id} className={cn("flex", m.role === 'user' ? "justify-end" : "justify-start")}>
       <div className={cn(

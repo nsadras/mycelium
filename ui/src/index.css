@@ -68,7 +68,7 @@ body {
   color: #f1f5f9;
 }
 
-/* Opaque surfaces keep the workspace calm; panel canvases supply the atmosphere. */
+/* Opaque reading surfaces cover the shared spore field behind the app. */
 .bg-white {
   background-color: var(--color-workspace) !important;
 }

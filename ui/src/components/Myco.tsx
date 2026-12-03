@@ -3,8 +3,8 @@ import { CalendarClock, Menu, Settings, X } from 'lucide-react';
 import api, { type Message } from '../lib/api';
 import { ChatMessageItem } from './Chat';
 import PromptNavigator from './PromptNavigator';
-import SporeBackground from './SporeBackground';
 import BriefSources from './BriefSources';
+import SendButton from './SendButton';
 
 type Schedule = { kind: 'once' | 'weekly'; timezone: string; at: string | null; weekdays: number[]; hour: number; minute: number };
 type Routine = { id: string; name: string; instruction: string; schedule: Schedule; sources: ('gmail' | 'calendar')[]; enabled: boolean; next_at?: string; last_run_id?: string };
@@ -120,7 +120,7 @@ export default function Myco({ onOpenNavigation }: { onOpenNavigation?: () => vo
   };
   const running = state?.runs.filter(r => ['running', 'queued'].includes(r.status)) ?? [];
   return <section aria-label="Myco" className="flex h-full min-h-0 flex-col">
-    <div role="group" aria-label="Conversation controls" className="flex shrink-0 items-center justify-end gap-1 px-3 py-1.5 md:px-5">
+    <div role="group" aria-label="Conversation controls" className="flex shrink-0 items-center justify-end gap-1 bg-workspace px-3 py-1.5 md:px-5">
         {onOpenNavigation && <button type="button" aria-label="Open Menu" onClick={onOpenNavigation} className="mr-auto rounded-md p-2 text-slate-300 hover:bg-raised md:hidden"><Menu size={22} /></button>}
         <button className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${panel === 'routines' ? 'bg-accent/10 text-accent' : 'text-slate-400 hover:bg-raised'}`} aria-expanded={panel === 'routines'} aria-controls="myco-panel"
           onClick={() => setPanel(current => current === 'routines' ? null : 'routines')}><CalendarClock size={16} />Routines</button>
@@ -129,7 +129,7 @@ export default function Myco({ onOpenNavigation }: { onOpenNavigation?: () => vo
     </div>
     {error && <div role="alert" className="flex items-center justify-between bg-rose-950 p-3 text-sm text-rose-200"><span>{error}</span><button onClick={() => { setError(''); void refresh(); }}>Dismiss</button></div>}
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-workspace">
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={scroll} onScroll={() => { const el = scroll.current; if (el) follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }} className={`chat-scroll-fade flex-1 space-y-7 overflow-y-auto px-3 py-6 md:px-5 ${showNav ? 'md:pl-20' : ''}`}>
             {!state && <p className="text-slate-400">Loading Myco…</p>}
@@ -144,14 +144,15 @@ export default function Myco({ onOpenNavigation }: { onOpenNavigation?: () => vo
           </div>
           {showNav && <PromptNavigator entries={navigationEntries} scrollRef={scroll} onJump={() => { follow.current = false; }} />}
         </div>
-        <form onSubmit={send} className="flex items-end gap-3 border-t border-slate-700 p-4">
-          <label className="sr-only" htmlFor="myco-message">Message Myco</label>
-          <textarea id="myco-message" rows={2} maxLength={16000} placeholder="Message Myco…" className="min-w-0 flex-1 resize-none rounded-xl bg-surface p-3 text-base leading-relaxed" value={draft} onChange={e => setDraft(e.target.value)} />
-          <button className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-40" disabled={busy || !state || !draft.trim()}>Send</button>
+        <form onSubmit={send} className="border-t border-slate-700 p-4">
+          <div className="relative">
+            <label className="sr-only" htmlFor="myco-message">Message Myco</label>
+            <textarea id="myco-message" rows={2} maxLength={16000} placeholder="Message Myco…" className="block w-full resize-none rounded-xl bg-surface py-3 pl-4 pr-12 text-base leading-relaxed" value={draft} onChange={e => setDraft(e.target.value)} />
+            <SendButton disabled={busy || !state || !draft.trim()} />
+          </div>
         </form>
       </div>
-      {panel && <aside id="myco-panel" aria-label={panel === 'routines' ? 'Routines' : 'Settings'} className="relative isolate flex min-h-0 max-h-[60vh] shrink-0 flex-col border-t border-divider bg-panel lg:max-h-none lg:w-96 lg:border-l lg:border-t-0">
-        <SporeBackground />
+      {panel && <aside id="myco-panel" aria-label={panel === 'routines' ? 'Routines' : 'Settings'} className="flex min-h-0 max-h-[60vh] shrink-0 flex-col border-t border-divider lg:max-h-none lg:w-96 lg:border-l lg:border-t-0">
         <div className="flex shrink-0 items-center justify-between px-4 pt-4">
           <h2 className="font-semibold">{panel === 'routines' ? 'Routines' : 'Settings'}</h2>
           <button className="rounded-lg p-2 text-slate-400 hover:bg-raised" aria-label={panel === 'routines' ? 'Close routines' : 'Close settings'} onClick={() => setPanel(null)}><X size={18} /></button>

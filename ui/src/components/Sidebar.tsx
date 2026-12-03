@@ -2,7 +2,6 @@ import { Database, MessageSquare, Mic } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import Avatar from './Avatar';
-import SporeBackground from './SporeBackground';
 import type { AssistantStatus } from '../lib/assistantStatus';
 
 function cn(...inputs: ClassValue[]) {
@@ -61,7 +60,7 @@ export default function Sidebar({
       )}
       <aside 
         className={cn(
-          "isolate bg-panel border-r border-divider text-slate-300 flex flex-col shrink-0 transition-transform duration-300 z-50 md:z-auto",
+          "bg-panel md:bg-transparent border-r border-divider text-slate-300 flex flex-col shrink-0 transition-transform duration-300 z-50 md:z-auto",
           // Desktop styling
           "md:translate-x-0 md:relative md:w-64 md:h-full md:flex md:shadow-none",
           // Mobile styling: overlay slide-in drawer
@@ -69,7 +68,6 @@ export default function Sidebar({
           isOpenMobile ? "translate-x-0" : "-translate-x-full"
         )}
       >
-      <SporeBackground />
       <div className="p-6">
         <h1 className="text-xl font-bold text-white tracking-tight">Mycelium</h1>
       </div>

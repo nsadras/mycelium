@@ -3,7 +3,6 @@ import { AlertTriangle, CheckCircle2, CircleHelp, Clock, FileAudio, Gavel, ListC
 import api, { engramAudioUrl, type EngramMeeting } from '../lib/api';
 import type { AssistantStatus } from '../lib/assistantStatus';
 import { useSelectionRequests, type SelectionRequest } from '../lib/useSelectionRequests';
-import SporeBackground from './SporeBackground';
 import {
   AudioTransport, List, ProcessingIndicator, TranscriptTurnRow,
 } from './engram/presentation';
@@ -438,8 +437,7 @@ export default function Engram({ setAssistantStatus, onOpenNavigation }: EngramP
           }}
         />
       )}
-      <div className="relative isolate w-full md:w-72 h-64 md:h-full bg-panel border-b md:border-b-0 md:border-r border-divider flex flex-col shrink-0">
-        <SporeBackground />
+      <div className="w-full md:w-72 h-64 md:h-full border-b md:border-b-0 md:border-r border-divider flex flex-col shrink-0">
         <div className="p-3 border-b border-slate-200">
           <div className="flex items-center gap-2">
             {onOpenNavigation && <button type="button" aria-label="Open Menu" onClick={onOpenNavigation} className="rounded-md p-2 text-slate-300 hover:bg-raised md:hidden"><Menu size={22} /></button>}
@@ -511,96 +509,97 @@ export default function Engram({ setAssistantStatus, onOpenNavigation }: EngramP
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 bg-white flex flex-col">
-        {requestError && <p role="alert" className="m-5 text-rose-700">{requestError}</p>}
+      <div className={cn('flex-1 min-h-0 flex flex-col', !meeting && 'bg-workspace')}>
+        {requestError && <p role="alert" className="bg-workspace p-5 text-rose-700">{requestError}</p>}
         {meeting ? (
           <>
-            <div className="shrink-0 border-b border-slate-200 px-5 py-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="min-w-0">
+            <div className="shrink-0 bg-workspace">
+              <div className="shrink-0 border-b border-slate-200 px-5 py-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h1 className="truncate text-lg font-bold text-white">{meeting.title}</h1>
+                    <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide", statusTone(meeting.status))}>
+                      {meeting.status}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                    <span className="inline-flex items-center gap-1"><Clock size={13} /> {meeting.duration_seconds ? `${Math.round(meeting.duration_seconds)}s` : 'Duration unknown'}</span>
+                    {meeting.memory_log_entry_id && <span className="font-mono text-accent">{meeting.memory_log_entry_id}</span>}
+                    {meeting.audio_path && <span className="inline-flex min-w-0 items-center gap-1"><FileAudio size={13} /> <span className="truncate">{meeting.audio_path}</span></span>}
+                  </div>
+                </div>
                 <div className="flex items-center gap-2">
-                  <h1 className="truncate text-lg font-bold text-white">{meeting.title}</h1>
-                  <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide", statusTone(meeting.status))}>
-                    {meeting.status}
-                  </span>
-                </div>
-                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                  <span className="inline-flex items-center gap-1"><Clock size={13} /> {meeting.duration_seconds ? `${Math.round(meeting.duration_seconds)}s` : 'Duration unknown'}</span>
-                  {meeting.memory_log_entry_id && <span className="font-mono text-accent">{meeting.memory_log_entry_id}</span>}
-                  {meeting.audio_path && <span className="inline-flex min-w-0 items-center gap-1"><FileAudio size={13} /> <span className="truncate">{meeting.audio_path}</span></span>}
+                  <button
+                    onClick={() => deleteMeeting(meeting)}
+                    disabled={deletingId === meeting.id}
+                    className="inline-flex items-center gap-2 rounded-lg bg-rose-700 px-3 py-2 text-sm text-white hover:bg-rose-600 disabled:opacity-50"
+                  >
+                    {deletingId === meeting.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                    Delete
+                  </button>
+                  {isBusyStatus(meeting.status) && (
+                    <button
+                      disabled
+                      className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent opacity-80"
+                    >
+                      <Loader2 size={16} className="animate-spin" />
+                      {processingLabel(meeting, isFinalizing)}
+                    </button>
+                  )}
+                  {(meeting.status === 'ready' || meeting.status === 'failed') && (
+                    <button
+                      onClick={() => void processMeeting()}
+                      disabled={isProcessing}
+                      className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
+                    >
+                      {isProcessing ? <Loader2 size={16} className="animate-spin" /> : <RotateCw size={16} />}
+                      {meeting.status === 'ready' ? 'Process' : 'Retry'}
+                    </button>
+                  )}
+                  {(meeting.status === 'reviewing' || (meeting.status === 'completed' && !meeting.summary)) && (
+                    <button
+                      onClick={finalizeMeeting}
+                      disabled={isFinalizing || isSavingSpeakers || Boolean(editingTranscriptTurn) || Boolean(savingTranscriptTurn)}
+                      className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
+                    >
+                      {isFinalizing ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                      {meeting.status === 'completed' ? 'Retry Summary' : 'Finalize'}
+                    </button>
+                  )}
+                  {meeting.status === 'reviewing' && !meeting.memory_log_entry_id && !meeting.admission_started_at && (
+                    <button
+                      onClick={() => void processMeeting('retry-diarization')}
+                      disabled={isProcessing || isFinalizing || isSavingSpeakers || Boolean(editingTranscriptTurn) || Boolean(savingTranscriptTurn)}
+                      className="rounded-md border border-slate-300 px-3 py-2 text-sm disabled:opacity-50"
+                    >
+                      Retry speaker detection
+                    </button>
+                  )}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => deleteMeeting(meeting)}
-                  disabled={deletingId === meeting.id}
-                  className="inline-flex items-center gap-2 rounded-lg bg-rose-700 px-3 py-2 text-sm text-white hover:bg-rose-600 disabled:opacity-50"
-                >
-                  {deletingId === meeting.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                  Delete
-                </button>
-                {isBusyStatus(meeting.status) && (
-                  <button
-                    disabled
-                    className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent opacity-80"
-                  >
-                    <Loader2 size={16} className="animate-spin" />
-                    {processingLabel(meeting, isFinalizing)}
-                  </button>
-                )}
-                {(meeting.status === 'ready' || meeting.status === 'failed') && (
-                  <button
-                    onClick={() => void processMeeting()}
-                    disabled={isProcessing}
-                    className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
-                  >
-                    {isProcessing ? <Loader2 size={16} className="animate-spin" /> : <RotateCw size={16} />}
-                    {meeting.status === 'ready' ? 'Process' : 'Retry'}
-                  </button>
-                )}
-                {(meeting.status === 'reviewing' || (meeting.status === 'completed' && !meeting.summary)) && (
-                  <button
-                    onClick={finalizeMeeting}
-                    disabled={isFinalizing || isSavingSpeakers || Boolean(editingTranscriptTurn) || Boolean(savingTranscriptTurn)}
-                    className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
-                  >
-                    {isFinalizing ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-                    {meeting.status === 'completed' ? 'Retry Summary' : 'Finalize'}
-                  </button>
-                )}
-                {meeting.status === 'reviewing' && !meeting.memory_log_entry_id && !meeting.admission_started_at && (
-                  <button
-                    onClick={() => void processMeeting('retry-diarization')}
-                    disabled={isProcessing || isFinalizing || isSavingSpeakers || Boolean(editingTranscriptTurn) || Boolean(savingTranscriptTurn)}
-                    className="rounded-md border border-slate-300 px-3 py-2 text-sm disabled:opacity-50"
-                  >
-                    Retry speaker detection
-                  </button>
-                )}
-              </div>
-            </div>
 
-            {meeting.error && (
-              <div className="mx-5 mt-4 rounded-md border border-rose-500/25 bg-rose-950/30 px-3 py-2 text-sm text-rose-100 flex items-start gap-2">
-                <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                <span>{meeting.error}</span>
-              </div>
-            )}
-            {meeting.admission_started_at && <p className="mx-5 mt-3 text-xs text-slate-500">
-              The transcript and speaker names are locked because saving to memory has started.
-            </p>}
-            {meeting.warnings.length > 0 && <section className="mx-5 mt-3 space-y-2" aria-label="Processing warnings">
-              {meeting.warnings.filter(warning => !warning.resolved_at).map(warning => <p key={warning.id} className="text-sm text-amber-700">
-                {warning.stage}: {warning.message}
-              </p>)}
-              <details><summary className="text-xs text-slate-500">Warning history</summary>
-                {meeting.warnings.map(warning => <p key={warning.id} className="text-xs text-slate-500">
-                  {warning.stage} · {warning.created_at} · {warning.resolved_at ? `Resolved ${warning.resolved_at}` : 'Unresolved'}: {warning.message}
+              {meeting.error && (
+                <div className="mx-5 mt-4 rounded-md border border-rose-500/25 bg-rose-950/30 px-3 py-2 text-sm text-rose-100 flex items-start gap-2">
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                  <span>{meeting.error}</span>
+                </div>
+              )}
+              {meeting.admission_started_at && <p className="mx-5 mt-3 text-xs text-slate-500">
+                The transcript and speaker names are locked because saving to memory has started.
+              </p>}
+              {meeting.warnings.length > 0 && <section className="mx-5 mt-3 space-y-2" aria-label="Processing warnings">
+                {meeting.warnings.filter(warning => !warning.resolved_at).map(warning => <p key={warning.id} className="text-sm text-amber-700">
+                  {warning.stage}: {warning.message}
                 </p>)}
-              </details>
-            </section>}
-
+                <details><summary className="text-xs text-slate-500">Warning history</summary>
+                  {meeting.warnings.map(warning => <p key={warning.id} className="text-xs text-slate-500">
+                    {warning.stage} · {warning.created_at} · {warning.resolved_at ? `Resolved ${warning.resolved_at}` : 'Unresolved'}: {warning.message}
+                  </p>)}
+                </details>
+              </section>}
+            </div>
             <div className="grid flex-1 min-h-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px]">
-              <div className="flex min-h-0 flex-col">
+              <div className="flex min-h-0 flex-col bg-workspace">
                 <div className="shrink-0 border-b border-slate-200 px-5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   Transcript
                 </div>
@@ -653,8 +652,7 @@ export default function Engram({ setAssistantStatus, onOpenNavigation }: EngramP
                 )}
               </div>
 
-              <aside className="relative isolate flex min-h-0 flex-col border-t xl:border-t-0 xl:border-l border-divider bg-panel">
-                <SporeBackground />
+              <aside className="flex min-h-0 flex-col border-t xl:border-t-0 xl:border-l border-divider">
                 <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
                   {(meeting.status === 'reviewing' || meeting.status === 'completed') && speakerStats.length > 0 && (
                     <section>

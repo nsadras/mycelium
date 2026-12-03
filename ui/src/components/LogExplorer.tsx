@@ -3,7 +3,6 @@ import api from '../lib/api';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { FileText, Calendar } from 'lucide-react';
-import SporeBackground from './SporeBackground';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -39,8 +38,7 @@ export default function LogExplorer() {
 
   return (
     <div className="flex flex-col md:flex-row flex-1 min-h-0 min-w-0">
-      <div className="relative isolate w-full md:w-64 h-48 md:h-full bg-panel border-b md:border-b-0 md:border-r border-divider flex flex-col shrink-0">
-        <SporeBackground />
+      <div className="w-full md:w-64 h-48 md:h-full border-b md:border-b-0 md:border-r border-divider flex flex-col shrink-0">
         <div className="p-4 border-b border-slate-200">
           <h2 className="font-semibold text-slate-700 flex items-center gap-2">
             <Calendar size={16} /> Daily Logs

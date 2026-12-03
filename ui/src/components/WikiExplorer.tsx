@@ -6,7 +6,6 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 import ClaimCorrectionEditor from './ClaimCorrectionEditor';
-import SporeBackground from './SporeBackground';
 import { useSelectionRequests } from '../lib/useSelectionRequests';
 import api, {
   type EntityRecord,
@@ -134,8 +133,7 @@ export default function WikiExplorer({ onInspectReview }: { onInspectReview?: (p
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
-      <aside className="relative isolate flex h-72 w-full shrink-0 flex-col border-b border-divider bg-panel md:h-full md:w-80 md:border-b-0 md:border-r">
-        <SporeBackground />
+      <aside className="flex h-72 w-full shrink-0 flex-col border-b border-divider md:h-full md:w-80 md:border-b-0 md:border-r">
         <div className="border-b border-slate-200 p-4">
           <div className="relative"><Search size={16} className="absolute left-3 top-2.5 text-slate-400" /><input type="text" placeholder="Search titles and aliases…" value={search} onChange={(event) => setSearch(event.target.value)} className="w-full rounded-lg border-none bg-slate-100 py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-accent" /></div>
           <button onClick={() => setShowReview(!showReview)} className={cn('mt-3 w-full rounded-lg px-3 py-2 text-left text-xs font-semibold', showReview ? 'bg-amber-100 text-amber-800' : 'bg-slate-50 text-slate-600')}>Organization review · {proposals.length}</button>

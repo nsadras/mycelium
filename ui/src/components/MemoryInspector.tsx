@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import api, { type Session } from '../lib/api';
-import SporeBackground from './SporeBackground';
 import {
   AlertTriangle,
   ClipboardCheck,
@@ -150,14 +149,14 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-white text-slate-900">
-      {(publication.length > 0 || publicationError) && <div role="status" className="p-3 text-sm text-amber-900">
+    <div className={`flex min-h-0 flex-1 flex-col text-slate-900 ${activeTab === 'overview' || activeTab === 'review' ? 'bg-workspace' : ''}`}>
+      {(publication.length > 0 || publicationError) && <div role="status" className="bg-workspace p-3 text-sm text-amber-900">
         <p>{publication.length} Markdown updates awaiting publication.</p>
         {publication.map(item => <p key={item.sequence}>{item.path}: {item.error ?? 'Pending'}</p>)}
         {publicationError && <p>{publicationError}</p>}
         <button onClick={() => void retryPublication()} className="underline">Retry publication</button>
       </div>}
-      <header className="shrink-0 border-b border-slate-200 px-4 py-4 md:px-6">
+      <header className="shrink-0 border-b border-slate-200 bg-workspace px-4 py-4 md:px-6">
         <div className="flex min-w-0 flex-col gap-3">
           <div>
             <p className="text-xs text-slate-500">Trace source evidence through episodes, canonical claims, synthesized facts, entity pages, and review decisions.</p>
@@ -203,15 +202,15 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
         </div>
       </header>
 
-      {rememberOpen && <div className="shrink-0 overflow-y-auto border-b border-slate-200 p-4 md:px-6">
+      {rememberOpen && <div className="shrink-0 overflow-y-auto border-b border-slate-200 bg-workspace p-4 md:px-6">
         <RememberMemoryForm entities={entities} onCancel={() => setRememberOpen(false)} onSaved={claimId => {
           setRememberOpen(false); selectClaim(claimId); setReloadKey(current => current + 1);
         }} />
       </div>}
-      {contextOpen && <div className="max-h-[70vh] shrink-0 overflow-y-auto border-b border-slate-200 p-4 md:px-6">
+      {contextOpen && <div className="max-h-[70vh] shrink-0 overflow-y-auto border-b border-slate-200 bg-workspace p-4 md:px-6">
         <AgentContextPanel sessions={sessions} onClose={() => setContextOpen(false)} />
       </div>}
-      {pinsOpen && <div className="max-h-[60vh] shrink-0 overflow-y-auto border-b border-slate-200 p-4 md:px-6">
+      {pinsOpen && <div className="max-h-[60vh] shrink-0 overflow-y-auto border-b border-slate-200 bg-workspace p-4 md:px-6">
         <MemoryPinsPanel sessions={sessions} onSelectClaim={id => { selectClaim(id); setPinsOpen(false); }} />
       </div>}
 
@@ -223,8 +222,7 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
 
       {activeTab !== 'overview' && activeTab !== 'review' && (
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <aside className="relative isolate flex h-64 w-full shrink-0 flex-col border-b border-divider bg-panel md:h-full md:w-80 md:border-b-0 md:border-r">
-            <SporeBackground />
+          <aside className="flex h-64 w-full shrink-0 flex-col border-b border-divider md:h-full md:w-80 md:border-b-0 md:border-r">
             <div className="border-b border-slate-200 p-3">
               <div className="relative">
                 <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
@@ -302,7 +300,7 @@ export default function MemoryInspector({ refreshKey = 0, target = null, session
             </div>
           </aside>
 
-          <main className="relative min-w-0 flex-1 overflow-y-auto">
+          <main className="relative min-w-0 flex-1 overflow-y-auto bg-workspace">
             {detailLoading && <div className="sticky top-0 z-10 flex items-center justify-center gap-2 border-b border-accent/20 bg-surface px-4 py-2 text-xs font-semibold text-accent"><Loader2 className="animate-spin" size={14} /> Loading selected artifact…</div>}
             {activeTab === 'chat' && (selectedChatEpisode ? (
               <div className="mx-auto max-w-5xl space-y-6 p-5 md:p-8">

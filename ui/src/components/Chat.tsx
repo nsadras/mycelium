@@ -3,14 +3,14 @@ import ReactMarkdown from 'react-markdown';
 import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
-import { BookOpen, Check, ChevronDown, ChevronRight, Globe, Pencil, Send, Plus, History, X, Compass } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, ChevronRight, Globe, Pencil, Plus, History, X, Compass } from 'lucide-react';
 import api, { type Session, type Message } from '../lib/api';
 import type { AssistantStatus } from '../lib/assistantStatus';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import PromptNavigator from './PromptNavigator';
-import SporeBackground from './SporeBackground';
 import EvidenceWorkspace from './EvidenceWorkspace';
+import SendButton from './SendButton';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -371,7 +371,7 @@ export default function Chat({
       {/* Session History Sidebar */}
       <div 
         className={cn(
-          "isolate bg-panel border-r border-divider flex flex-col shrink-0 transition-transform duration-300 z-40 md:z-auto",
+          "bg-panel md:bg-transparent border-r border-divider flex flex-col shrink-0 transition-transform duration-300 z-40 md:z-auto",
           // Desktop styling
           "md:translate-x-0 md:relative md:w-64 md:h-full md:flex md:shadow-none",
           // Mobile styling: overlay slide-in drawer
@@ -379,7 +379,6 @@ export default function Chat({
           sessionsOpenMobile ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <SporeBackground />
         <div className="p-4 flex items-center justify-between border-b border-slate-200">
           <h2 className="font-semibold text-slate-700 flex items-center gap-2">
             <History size={16} /> Sessions
@@ -508,14 +507,7 @@ export default function Chat({
               disabled={!selectedId || isLoading}
               className="w-full bg-surface border-none rounded-xl pl-4 pr-12 py-3 focus:ring-2 focus:ring-accent disabled:opacity-50 transition-all"
             />
-            <button
-              type="submit"
-              aria-label="Send message"
-              disabled={!selectedId || !input.trim() || isLoading || !historyReady}
-              className="absolute right-2 top-1.5 p-1.5 bg-accent text-on-accent rounded-lg hover:bg-accent-hover disabled:opacity-50 disabled:hover:bg-accent transition-colors"
-            >
-              <Send size={18} />
-            </button>
+            <SendButton disabled={!selectedId || !input.trim() || isLoading || !historyReady} />
           </div>
         </form>
       </div>

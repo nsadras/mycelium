@@ -26,7 +26,7 @@ export default function Memory({ refreshKey, sessions, onMemoryOperation, runnin
   const [target, setTarget] = useState<InspectorTarget | null>(null);
 
   return <section aria-label="Memory" className="flex min-h-0 flex-1 flex-col">
-    <header className="shrink-0 border-b border-divider px-3 py-2 md:px-5">
+    <header className="shrink-0 border-b border-divider bg-workspace px-3 py-2 md:px-5">
       <div className="flex flex-wrap items-center gap-1">
       {onOpenNavigation && <button type="button" aria-label="Open Menu" onClick={onOpenNavigation} className="rounded-md p-2 text-slate-300 hover:bg-raised md:hidden"><Menu size={22} /></button>}
       <nav aria-label="Memory views" className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
@@ -42,7 +42,7 @@ export default function Memory({ refreshKey, sessions, onMemoryOperation, runnin
     {view === 'wiki' && <WikiExplorer key={refreshKey} onInspectReview={id => { setTarget({ tab: 'reconsolidation', id }); setView('inspector'); }} />}
     {view === 'inspector' && <MemoryInspector refreshKey={refreshKey} target={target} sessions={sessions} />}
     {view === 'logs' && <LogExplorer key={refreshKey} />}
-    {view === 'maintenance' && <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
+    {view === 'maintenance' && <div className="min-h-0 flex-1 overflow-y-auto bg-workspace p-4 md:p-6">
       <div className="max-w-2xl space-y-3">
         {([
           ['build', 'Build memory', 'Consolidate saved evidence into long-term memory.'],

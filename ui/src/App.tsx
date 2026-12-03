@@ -6,6 +6,7 @@ import Myco from './components/Myco';
 import Engram from './components/Engram';
 import Memory, { type MemoryOperation } from './components/Memory';
 import Sidebar, { type PrimaryTab } from './components/Sidebar';
+import SporeBackground from './components/SporeBackground';
 import { idleStatus, type AssistantActivity, type AssistantStatus } from './lib/assistantStatus';
 
 const memoryOperationStatus: Record<
@@ -110,7 +111,8 @@ function App() {
   };
 
   return (
-    <div className="relative flex w-full h-dvh bg-workspace text-slate-100 overflow-hidden z-10">
+    <div className="relative isolate flex w-full h-dvh bg-panel text-slate-100 overflow-hidden z-10">
+      <SporeBackground />
       <Sidebar 
         activeTab={activeTab} 
         setActiveTab={setActiveTab}
@@ -119,7 +121,7 @@ function App() {
         onCloseMobile={() => setSidebarOpen(false)}
       />
       
-      <main className="flex-1 flex flex-col min-w-0 h-full relative z-10 bg-workspace">
+      <main className="flex-1 flex flex-col min-w-0 h-full relative z-10">
         {/* Mobile top header bar */}
         {activeTab === 'chat' && <div className="flex md:hidden items-center justify-between p-4 bg-slate-900 border-b border-slate-800 text-white shrink-0">
           <button 

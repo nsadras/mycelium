@@ -37,10 +37,10 @@ it('only clears the submitted draft after successful enqueue', async () => {
   const user = userEvent.setup(); render(<Myco />); await screen.findByText('Your first brief');
   await user.type(screen.getByRole('textbox', { name: 'Message Myco' }), 'I completed it');
   vi.mocked(api.post).mockRejectedValueOnce(new Error('Offline'));
-  await user.click(screen.getByRole('button', { name: 'Send' }));
+  await user.click(screen.getByRole('button', { name: 'Send message' }));
   await screen.findByText('Offline');
   expect((screen.getByRole('textbox', { name: 'Message Myco' }) as HTMLTextAreaElement).value).toBe('I completed it');
-  await user.click(screen.getByRole('button', { name: 'Send' }));
+  await user.click(screen.getByRole('button', { name: 'Send message' }));
   await waitFor(() => expect((screen.getByRole('textbox', { name: 'Message Myco' }) as HTMLTextAreaElement).value).toBe(''));
   expect(api.post).toHaveBeenLastCalledWith('/myco/messages', { message: 'I completed it' });
 });

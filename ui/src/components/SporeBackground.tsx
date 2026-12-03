@@ -14,7 +14,7 @@ interface Spore {
   pulsePhase: number;
 }
 
-// Place inside a positioned, isolated panel so the canvas stays behind its content.
+// Mount once in the isolated app shell; opaque reading surfaces cover this layer.
 export default function SporeBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -22,8 +22,8 @@ export default function SporeBackground() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    const panel = canvas.parentElement;
-    if (!ctx || !panel) return;
+    const shell = canvas.parentElement;
+    if (!ctx || !shell) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
@@ -38,8 +38,8 @@ export default function SporeBackground() {
       mouse = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
     };
     const leaveMouse = () => { mouse = { x: -1000, y: -1000 }; };
-    panel.addEventListener('mousemove', moveMouse);
-    panel.addEventListener('mouseleave', leaveMouse);
+    shell.addEventListener('mousemove', moveMouse);
+    shell.addEventListener('mouseleave', leaveMouse);
 
     const draw = (time: number) => {
       const elapsed = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
@@ -89,7 +89,8 @@ export default function SporeBackground() {
       canvas.width = Math.round(width * scale);
       canvas.height = Math.round(height * scale);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      spores = Array.from({ length: Math.min(95, Math.floor(width * height / 14000)) }, () => {
+      // Preserve visible density now that the field spans the entire app.
+      spores = Array.from({ length: Math.floor(width * height / 14000) }, () => {
         const baseVx = (Math.random() - 0.5) * 0.28;
         const baseVy = (Math.random() - 0.5) * 0.28;
         return {
@@ -118,10 +119,10 @@ export default function SporeBackground() {
       cancelAnimationFrame(frame);
       observer.disconnect();
       reducedMotion.removeEventListener('change', resize);
-      panel.removeEventListener('mousemove', moveMouse);
-      panel.removeEventListener('mouseleave', leaveMouse);
+      shell.removeEventListener('mousemove', moveMouse);
+      shell.removeEventListener('mouseleave', leaveMouse);
     };
   }, []);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 h-full w-full rounded-[inherit]" />;
+  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 h-full w-full" />;
 }

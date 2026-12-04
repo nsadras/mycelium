@@ -17,6 +17,7 @@ from engram import EngramConfig, EngramService, EngramStore
 
 _mem: mycelium.Mycelium | None = None
 _engram: EngramService | None = None
+_notes_service = None
 _dream_lock: asyncio.Lock | None = None
 _meta_lock: asyncio.Lock | None = None
 _session_locks: dict[str, asyncio.Lock] = {}
@@ -72,6 +73,14 @@ def get_sessions():
     from mycelium.sessions import SessionStore
 
     return SessionStore(get_mem().db)
+
+
+def get_notes():
+    global _notes_service
+    from engram.notes import NoteService
+    if _notes_service is None:
+        _notes_service = NoteService(get_engram())
+    return _notes_service
 
 
 def get_meta_lock() -> asyncio.Lock:
@@ -322,6 +331,8 @@ def _dream_report_response(report) -> dict[str, Any]:
 
 async def run_consolidation() -> dict[str, Any]:
     async with get_execution_gate().enter(), _get_dream_lock():
+        if _notes_service is not None:
+            await _notes_service.sync_pending(strict=True)
         for session_id in get_sessions().summaries():
             async with get_session_lock(session_id):
                 await capture_saved_turns(session_id)

@@ -59,3 +59,17 @@ it('opens maintenance as a Memory subview and preserves confirmation for clearin
   expect(screen.getByRole('button', { name: 'Review conflicting memory' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Build memory' })).toBeNull();
 });
+
+it('opens Engram Notes by default, retains a draft across primary tabs, and keeps Meetings accessible', async () => {
+  const user = userEvent.setup(); render(<App />);
+  const navigation = within(screen.getByRole('navigation', { name: 'Main navigation' }));
+  await user.click(navigation.getByRole('button', { name: 'Engram' }));
+  await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Keep this capture');
+  await user.click(navigation.getByRole('button', { name: 'Myco' }));
+  await user.click(navigation.getByRole('button', { name: 'Engram' }));
+  expect((screen.getByRole('textbox', { name: 'Note' }) as HTMLTextAreaElement).value).toBe('Keep this capture');
+  await user.click(screen.getByRole('button', { name: 'Meetings' }));
+  expect(screen.getByText('Meeting recordings')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Notes' }));
+  expect((screen.getByRole('textbox', { name: 'Note' }) as HTMLTextAreaElement).value).toBe('Keep this capture');
+});

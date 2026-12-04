@@ -60,6 +60,13 @@ class EngramService:
         self._active_tasks: dict[str, asyncio.Task] = {}
         self._deleting: set[str] = set()
 
+    async def close(self) -> None:
+        tasks = set(self._processing_tasks.values()) | set(self._active_tasks.values())
+        tasks.discard(asyncio.current_task())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
     def _ensure_idle(self, meeting_id: str) -> None:
         task = self._active_tasks.get(meeting_id) or self._processing_tasks.get(
             meeting_id

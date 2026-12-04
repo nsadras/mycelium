@@ -12,7 +12,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from mycelium.operations import RetrievalError
 from mycelium.budget import ContextBudgetError
 
-from server.api import sessions, memory, engram, myco
+from server.api import sessions, memory, engram, myco, notes
 from server.upload_limits import AudioUploadLimitMiddleware
 from engram.config import EngramConfig
 
@@ -25,10 +25,16 @@ logging.basicConfig(level=logging.INFO)
 async def lifespan(app):
     memory = runtime.get_mem()
     assistant = runtime.get_myco()
+    note_service = runtime.get_notes()
+    note_service.start()
     assistant.start()
     try:
         yield
     finally:
+        await note_service.close()
+        await note_service.engram.close()
+        runtime._notes_service = None
+        runtime._engram = None
         await assistant.close()
         runtime._myco_service = None
         runtime._execution_gate = None
@@ -83,6 +89,7 @@ app.add_middleware(AudioUploadLimitMiddleware,
 app.include_router(sessions.router, prefix="/api/sessions", tags=["sessions"])
 app.include_router(memory.router, prefix="/api/memory", tags=["memory"])
 app.include_router(engram.router, prefix="/api/engram", tags=["engram"])
+app.include_router(notes.router, prefix="/api/engram/notes", tags=["notes"])
 app.include_router(myco.router, prefix="/api/myco", tags=["myco"])
 
 

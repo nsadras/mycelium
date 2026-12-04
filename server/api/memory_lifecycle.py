@@ -3,6 +3,7 @@
 from dataclasses import asdict
 
 from fastapi import APIRouter, HTTPException
+from engram.note_store import NoteConflict
 from mycelium.operations import PinRequest, RememberRequest
 from mycelium.pins import MemoryPins
 from mycelium.lifecycle_transaction import mutation_lock
@@ -54,7 +55,10 @@ async def remember(req: RememberRequest):
 
 @router.post("/build")
 async def build_memory():
-    return await run_consolidation()
+    try:
+        return await run_consolidation()
+    except NoteConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/build/status")

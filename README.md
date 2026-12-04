@@ -137,9 +137,26 @@ wiki is also readable outside the app, but its files are generated views and
 external edits are not imported. Corrections involving relative dates show the
 interpreted dates for review before saving.
 
+### Text and voice notes
+
+Open **Engram → Notes** to **Write**, **Record**, or **Upload** a note. Titles are
+optional. Written text is preserved exactly and queued for the next memory build.
+Upload UTF-8 text/Markdown or supported audio files. Audio is saved before local
+background transcription, so you can leave after **Save note** succeeds.
+
+Voice notes include timestamp playback and **Correct transcript**. Edits replace
+prior evidence; deleting a note also withdraws its contribution to memory while
+preserving memories supported by other sources. Failed operations show a retry
+control. Notes skip meeting speaker detection and summarization.
+
+Direct recording supports desktop Chrome and targets Android Chrome over HTTPS.
+Unsaved drafts survive switching tabs inside Mycelium, but not a page reload.
+See the [Notes API and recording guide](docs/engram-notes-api.md) for format
+limits, recovery details, secure mobile access, and the future Verso integration.
+
 ### Meeting audio
 
-The **Engram** area handles uploaded recordings. For speaker detection, accept the
+The **Engram → Meetings** area handles uploaded meeting recordings. For speaker detection, accept the
 conditions for [pyannote's speaker-diarization-community-1 model](https://huggingface.co/pyannote/speaker-diarization-community-1)
 and set a Hugging Face token in the project-root `.env` file before starting the app:
 
@@ -150,7 +167,7 @@ HF_TOKEN=your_hugging_face_token
 Install FFmpeg through your system package manager if needed; `ffmpeg -version`
 should work in the shell that launches Mycelium.
 
-1. Upload a recording in **Engram** and click **Process**.
+1. Upload a recording in **Engram → Meetings** and click **Process**.
 2. Review the transcript and assign speaker names. Correct mistakes before saving.
 3. Click **Finalize** to save the reviewed transcript as a memory source and
    generate a meeting summary.

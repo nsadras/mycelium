@@ -3,7 +3,8 @@ import { Menu, History } from 'lucide-react';
 import api, { type Session } from './lib/api';
 import Chat from './components/Chat';
 import Myco from './components/Myco';
-import Engram from './components/Engram';
+import EngramWorkspace from './components/EngramWorkspace';
+import { useNoteCapture } from './lib/useNoteCapture';
 import Memory, { type MemoryOperation } from './components/Memory';
 import Sidebar, { type PrimaryTab } from './components/Sidebar';
 import SporeBackground from './components/SporeBackground';
@@ -24,6 +25,7 @@ function isMemoryActivity(activity: AssistantActivity) {
 
 function App() {
   const [activeTab, setActiveTab] = useState<PrimaryTab>('myco');
+  const noteCapture = useNoteCapture();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [runningMemoryOperation, setRunningMemoryOperation] = useState<MemoryOperation | null>(null);
@@ -115,7 +117,7 @@ function App() {
       <SporeBackground />
       <Sidebar 
         activeTab={activeTab} 
-        setActiveTab={setActiveTab}
+        setActiveTab={tab => { if (tab !== activeTab) noteCapture.stop(); setActiveTab(tab); }}
         assistantStatus={assistantStatus}
         isOpenMobile={sidebarOpen}
         onCloseMobile={() => setSidebarOpen(false)}
@@ -163,7 +165,7 @@ function App() {
           />
         )}
         {activeTab === 'myco' && <Myco onOpenNavigation={() => setSidebarOpen(true)} />}
-        {activeTab === 'engram' && <Engram setAssistantStatus={setAssistantStatus} onOpenNavigation={() => setSidebarOpen(true)} />}
+        {activeTab === 'engram' && <EngramWorkspace capture={noteCapture} setAssistantStatus={setAssistantStatus} onOpenNavigation={() => setSidebarOpen(true)} />}
         {activeTab === 'memory' && <Memory refreshKey={memoryRevision} sessions={sessions} onMemoryOperation={handleMemoryOperation} runningMemoryOperation={runningMemoryOperation} onOpenNavigation={() => setSidebarOpen(true)} />}
       </main>
     </div>
